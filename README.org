@@ -2,7 +2,7 @@
 #+title: Emacs の設定
 #+options: auto-id:t H:6
 #+startup: content
-#+date: 2026-11-07 00:12:50
+#+date: 2026-12-08 11:33:50
 * はじめに
   :PROPERTIES:
   :CUSTOM_ID: org66fa74cd
@@ -510,6 +510,7 @@ distclean: clean
   :config
   (leaf-keywords-init)
   )
+(leaf leaf-convert :ensure t)
     #+end_src
 ** OBSOLETE =package-vc-install= の調整
    :PROPERTIES:
@@ -835,7 +836,7 @@ C-u を付けて実行すると, 埋める文字を指定可能(例: = や * な
   (set-coding-system-priority 'utf-8 'euc-jp 'iso-2022-jp 'cp932)
   )
    #+end_src
-** East Asian Ambiguos 対応
+** East Asian Ambiguos 対応 [0/2]
    :PROPERTIES:
    :CUSTOM_ID: orgd3ca00ac
    :END:
@@ -1223,7 +1224,7 @@ Emacs.reverseVideo: true
   ;; → use-short-answers t で良い筈
   :hook
   `(;; hl-line: 現在行のハイライト
-    ;; (emacs-startup-hook . global-hl-line-mode)
+    (emacs-startup-hook . global-hl-line-mode)
     (emacs-startup-hook . (lambda ()
                             (auto-fill-mode -1)))
     ;; SVG を表示ではなく XML 編集するために.
@@ -1372,6 +1373,8 @@ Emacs.reverseVideo: true
                                      locate-dominating-stop-dir-regexp
                                      "\\`/[^/|:]+:")
         )
+  :config
+  (add-to-list 'tramp-remote-path 'tramp-own-remote-path)
   :hook
   (kill-emacs-hook . (lambda ()
                        (if (file-exists-p tramp-persistency-file-name)
@@ -1888,6 +1891,7 @@ Emacs*useXIM: false
           "\\.*COMMIT_EDITMSG$"
           ".*-autoloads.el$"
           "草稿"
+          "~/.codex/editor/*"
           ;; completion-ignored-extensions を正規表現化して除外リストに追加
           ,(format ".*%s\\'" (regexp-opt completion-ignored-extensions))
           ))
@@ -3032,9 +3036,12 @@ Handles Doxygen style (!>) and ignores code blocks or separator lines."
    #+begin_src emacs-lisp :tangle init.el
 (leaf markdown-mode
   :ensure t
-  :mode ("\\.md\\'" "\\.markdown\\'")
+  :mode ("\\.md\\'" "\\.markdown\\'" . gfm-mode)
   :config
-  (setq markdown-command "pandoc") ;; プレビュー等で利用するコマンド
+  (setopt markdown-command '("pandoc" "--from=markdown" "--to=html5")
+          markdown-fontify-code-blocks-natively t
+          markdown-header-scaling nil
+          )
   )
    #+end_src
 ** =chezmoi=: 設定ファイルの編集補助
@@ -3091,33 +3098,12 @@ Handles Doxygen style (!>) and ignores code blocks or separator lines."
     #+begin_src emacs-lisp :tangle init.el
 (leaf f90-ts-mode
   :if (executable-find "tree-sitter")
-  :vc (:url "git@github.com:uwabami/emacs-f90-ts-mode.git")
+  :vc (:url "git@github.com:mscfd/emacs-f90-ts-mode.git")
   :mode ("\\.f90\\'" "\\.F90\\'" "\\.f95\\'" "\\.F95\\'" "\\.F\\'")
   :defvar treesit-language-source-alist
   :bind (:f90-ts-mode-map
          ("C-c '" . separedit))
   :preface
-  ;;  --------------------------------------------------- --------------------
-;;;###autoload
-  ;; (defun my:install-fortran-grammar-with-generate ()
-  ;;   "install 時に tree-sitter generateを実行してから install"
-  ;;   (interactive)
-  ;;   (let* ((lang 'fortran)
-  ;;          (setq treesit-language-source-alist
-  ;;                '((fortran "https://github.com/stadelmanma/tree-sitter-fortran")))
-  ;;          (url "https://github.com/mscfd/tree-sitter-fortran")
-  ;;          (revision "master")
-  ;;          (tmp-dir (expand-file-name "tree-sitter-fortran-tmp" temporary-file-directory)))
-  ;;     (when (file-exists-p tmp-dir)
-  ;;       (delete-directory tmp-dir t))
-  ;;     (message "Cloning %s..." url)
-  ;;     (call-process "git" nil nil nil "clone" "-b" revision "--depth" "1" url tmp-dir)
-  ;;     (message "Running tree-sitter generate...")
-  ;;     (let ((default-directory tmp-dir))
-  ;;       (call-process-shell-command "tree-sitter generate" nil nil nil))
-  ;;     (let ((treesit-language-source-alist `((,lang ,tmp-dir nil "src"))))
-  ;;       (treesit-install-language-grammar lang))
-  ;;     (message "Fortran grammar installed successfully from generated source!")))
   ;; ------------------------------------------------------------------------
 ;;;###autoload
   (defun my:f90-ts-toggle-mode ()
@@ -3181,11 +3167,11 @@ Handles Doxygen style (!>) and ignores code blocks or separator lines."
         f90-ts-indent-contain              2
         f90-ts-indent-block                2
         f90-ts-indent-continued            2
-        f90-ts-indent-list-options         'continued-line
-        f90-ts-indent-lists-region         'continued-line
-        f90-ts-indent-lists-line           'continued-line
-        f90-ts-indent-lists-line-2         'continued-line
-        f90-ts-indent-lists-line-3         'continued-line
+        f90-ts-indent-list-options         'keep-or-continued-line
+        f90-ts-indent-lists-region         'keep-or-continued-line
+        f90-ts-indent-lists-line           'keep-or-continued-line
+        f90-ts-indent-lists-line-2         'keep-or-continued-line
+        f90-ts-indent-lists-line-3         'keep-or-continued-line
         f90-ts-indent-paren-default        1
         f90-ts-indent-paren-close          0
         f90-ts-indent-expr-assign-default  2
@@ -3193,20 +3179,46 @@ Handles Doxygen style (!>) and ignores code blocks or separator lines."
         f90-ts-indent-declaration          3
         f90-ts-leading-ampersand-style     '(indent . 2)
         f90-ts-indent-list-always-include-default t
+        f90-ts-indent-delete-trailing-whitespace t
         f90-ts-stmt-label-column           '(left . 0)
         f90-ts-smart-end                   'no-blink
         f90-ts-beginning-ampersand         t
         f90-ts-leading-ampersand           t
         f90-ts-menu-show-navigate          t
-        f90-ts-special-var-regexp "\\_<\\(self\\|this\\)\\_>"
-        f90-ts-comment-prefix-regexp "!\\S-*"
+        f90-ts-special-var-regexp              "\\_<\\(self\\|this\\)\\_>"
+        f90-ts-comment-prefix-regexp           "!\\S-*"
         f90-ts-comment-prefix-separator-regexp "\\s-"
-        f90-ts-openmp-prefix-regexp "!\\$\\(?:omp\\)?"
-        f90-ts-comment-region-prefix "!! "
-        f90-ts-extra-comment-prefixes '("! " "!$omp " "!$acc " "!!!" "!> " "!< ")
-        f90-ts-comment-prefix-keep-indent   t
-        f90-ts-mark-region-order            'preserve
-        f90-ts-comment-keyword-regexp "\\<\\(TODO\\|FIXME\\|Remarks?\\)\\>"
+        f90-ts-openmp-prefix-regexp            "!\\$\\(?:omp\\)?"
+        f90-ts-comment-region-prefix           "!! "
+        f90-ts-extra-comment-prefixes          '("! " "!$omp " "!$acc " "!!!" "!> " "!< ")
+        f90-ts-comment-prefix-keep-indent      t
+        f90-ts-mark-region-order               'preserve
+        f90-ts-comment-keyword-regexp          "\\<\\(TODO\\|FIXME\\|Remarks?\\)\\>"
+        f90-ts-special-comment-rules
+        '((:name "openmp simd rule"
+                 :match "^!\\$omp simd\\b"
+                 :indent indented
+                 :face f90-ts-font-lock-openmp-face)
+          (:name "general openmp rule"
+                 :match "^!\\$\\(?:omp\\)?\\b"
+                 :indent indented
+                 :face f90-ts-font-lock-openmp-face)
+          (:name "separator comment rule"
+                 :match "^!={40,}"
+                 :indent context
+                 :face f90-ts-font-lock-separator-comment-face)
+          (:name "ford documentation"
+                 :match "^![<>]"
+                 :indent indented
+                 :face font-lock-doc-face)
+          (:name "comment region prefixes: column-0"
+                 :match "^!!\\$"
+                 :indent column-0
+                 :face font-lock-comment-face)
+          (:name "comment region prefixes: context"
+                 :match "^!!!"
+                 :indent context
+                 :face font-lock-comment-face))
         ;; f90-ts-special-comment-rules
         ;; f90-ts-nav-buffer-auto-sync        t
         ;; f90-ts-nav-buffer-idle-delay       1.0
@@ -3254,6 +3266,33 @@ Handles Doxygen style (!>) and ignores code blocks or separator lines."
     (make-directory (expand-file-name "auctex/auto" my:d:tmp) t)
     (make-directory (expand-file-name "auctex/style" my:d:tmp) t))
   ;; -------------------------------------------------------------------------
+  :init
+  (leaf tex
+    :after t
+    :setq-default ((TeX-engine quote luatex))
+    :config
+    (add-to-list 'TeX-engine-alist
+                 '(uptex "upTeX" "euptex" "uplatex" "euptex"))
+    (add-to-list 'TeX-engine-alist
+                 '(ptex "pTeX" "eptex" "platex" "eptex"))
+    (put 'TeX-engine 'safe-local-variable #'symbolp))
+  ;; -------------------------------------------------------------------------
+  (setq TeX-auto-local (expand-file-name "auctex/auto" my:d:tmp)
+        TeX-style-local (expand-file-name "auctex/style" my:d:tmp)
+        TeX-auto-untabify t
+        TeX-source-correlate-method 'synctex
+        TeX-source-correlate-start-server t
+        TeX-ispell-extend-skip-list t
+        LaTeX-figure-label "fig:"
+        LaTeX-table-label "tab:"
+        LaTeX-section-label "sec:"
+        TeX-electric-sub-and-superscript t
+        font-latex-fontify-script nil
+        font-latex-script-display nil
+        font-latex-fontify-sectioning 1.0
+        TeX-auto-save t
+        TeX-parse-self t)
+  ;; -------------------------------------------------------------------------
   :hook
   (LaTeX-mode-hook
    . (lambda ()
@@ -3266,60 +3305,26 @@ Handles Doxygen style (!>) and ignores code blocks or separator lines."
                              ((eq TeX-engine 'uptex)   "-pdfdvi")
                              ((eq TeX-engine 'ptex)    "-pdfdvi")
                              ((eq TeX-engine 'xetex)   "-pdfxe")
-                             ((eq TeX-engine 'luatex)  "-pdflua")) ""))))
+                             ((eq TeX-engine 'luatex)  "-pdflua"))
+                          ""))))
        (add-to-list 'TeX-command-list
-                    '("LaTeXmk" "latexmk %(-PDF) -pvc  %(output-dir) %t"
+                    '("LaTeXmk" "latexmk %(-PDF) -pvc %(output-dir) %t"
                       TeX-run-format nil (latex-mode doctex-mode) :help "Run Latexmk"))
-       (add-to-list 'TeX-view-program-selection
-                    '(output-pdf "xdg-open"))
        (setq TeX-command-output-list '(("LaTeXmk" ("pdf")))
              TeX-command-default "LaTeXmk"
              TeX-view-program-selection '((output-pdf "xdg-open")))
        (turn-on-reftex)
-       (TeX-source-correlate-mode)
-       (TeX-PDF-mode)
-       (LaTeX-math-mode)
-       ;; eglot --------------------------------------------------------------
+       (TeX-source-correlate-mode 1)
+       (TeX-PDF-mode 1)
+       (LaTeX-math-mode 1)
+       ;; eglot
        (setq-default eglot-workspace-configuration
                      '(:texlab (:diagnostics (:ignoredPatterns
                                               ["Unused label"
                                                "^Overfull \\\\hbox"
                                                "^Overfull \\\\vbox"]))))
-       (eglot-ensure)
-       )
-   )
-  ;; -------------------------------------------------------------------------
-  :init
- (setq TeX-auto-local (expand-file-name "auctex/auto" my:d:tmp)
-       TeX-style-local (expand-file-name "auctex/style" my:d:tmp)
-       TeX-auto-untabify t
-       TeX-engine 'luatex ;; これはファイル毎に指定した方が良いかなぁ...
-       ;; --------------------------------------------------------------------
-       ;; %%% Local Variables:
-       ;; %%% mode: japanese-LaTeX
-       ;; %%% TeX-engine: uptex
-       ;; %%% End:
-       ;; --------------------------------------------------------------------
-       TeX-source-correlate-method 'synctex
-       TeX-source-correlate-start-server t
-       TeX-source-correlate-mode t
-       TeX-ispell-extend-skip-list t
-       ;; -------------------------------------------------------------------
-       LaTeX-math-mode t
-       LaTeX-figure-label "fig:"
-       LaTeX-table-label "tab:"
-       LaTeX-section-label "sec:"
-       ;; -------------------------------------------------------------------
-       TeX-electric-sub-and-superscript t  ;;?
-       font-latex-fontify-script nil
-       font-latex-script-display nil
-       font-latex-fontify-sectioning  1.0
-       ;; -------------------------------------------------------------------
-       TeX-auto-save t
-       TeX-parse-self t
-       ;; TeX-master nil
-       )
- )
+       (eglot-ensure)))
+)
    #+end_src
 *** RefTeX
     :PROPERTIES:
@@ -5353,7 +5358,7 @@ e https://writequit.org/articles/emacs-org-mode-generate-ids.html"
                                                 ((org-agenda-ndays 1)
                                                  (org-agenda-entry-types '(:timestamp :sexp))))
                                        (todo "TODO")
-                                       (todo "新規|着手|進行中|確認"
+                                       (todo "新規|着手|進行中|フィードバック|確認"
                                              ((org-super-agenda-groups '((:auto-property "om_project"))))
                                              )
                                        (todo "WAIT|SOMEDAY")
@@ -5993,6 +5998,7 @@ pdflang={%l}}
   :END:
   ほぼ読み込むだけの mode の設定. 設定が増えたら別途まとめる。
   #+begin_src emacs-lisp :tangle init.el
+(leaf nftables-mode :ensure t)
 (leaf fill-column-indicator
   :ensure t
   )

@@ -741,6 +741,23 @@ C-u を付けて実行すると, 埋める文字を指定可能(例: = や * な
 ;; 何か意味のあるキーが良いのだけれどなぁ
 (keymap-global-set "C-c l" #'my:fill-line-with-char)
    #+end_src
+** =cde= 用: 表示中のバッファのディレクトリを返す
+   :PROPERTIES:
+   :CUSTOM_ID: org8d3f0b6e
+   :END:
+   zsh の =cde= から =emacsclient -e "(my:current-working-directory)"= で呼び出して,
+   Emacs で表示中のバッファのディレクトリへ移動する.
+   - [[https://masutaka.net/chalow/2011-09-28-1.html][ターミナルの zsh と Emacs を風のように駆け抜ける！]]
+   以前は =current-frame-configuration= の先頭のフレームを見ていたが,
+   Emacs ≧ 31 では TTY でも(場合によっては) child frame が作られて
+   それを拾ってしまうので, 選択中のフレーム (child frame なら親フレーム) を見る様にした.
+   #+begin_src emacs-lisp :tangle init.el
+;;;###autoload
+(defun my:current-working-directory ()
+  "選択中のフレームで表示中のバッファの `default-directory' を返す (cde 用)."
+  (with-current-buffer (window-buffer (frame-selected-window))
+    (expand-file-name default-directory)))
+   #+end_src
 ** TODO native compile を手動で [0/1]
    :PROPERTIES:
    :CUSTOM_ID: org2af0ed6d
@@ -2082,7 +2099,7 @@ t と nil じゃちょっとわかんないよね..."
          )
   )
   #+end_src
-* 補完: =vertico=, =marginalia=, =consult=, =corfu=
+* 補完: =vertico=, =marginalia=, =consult=, =completion-preview=
   :PROPERTIES:
   :CUSTOM_ID: org5fd7347f
   :END:
@@ -2198,149 +2215,115 @@ require-matchがt(やそれに類するもの)で入力が空ではなくマッ�
   :hook (emacs-startup-hook . vertico-mode)
   )
   #+end_src
-** TODO =corfu=: on the fly completions [0/1]
+** =completion-preview=: on the fly completions
    :PROPERTIES:
-   :CUSTOM_ID: org37d21658
+   :CUSTOM_ID: org5c1e7a92
    :END:
-   =company= より使い勝手が良い, 気がする.
-   :PROPERTIES:
-   :CUSTOM_ID: orgb72396fd
-   :END:
-   [[https://misohena.jp/blog/2024-02-15-separate-notification-and-selection-with-corfu-auto.html][Corfuの自動補完で候補の存在を伝える事と候補を選べるようにする事を分離する]] を参考に.
-   1. 補完候補を見つけたらそれを自動でポップアップ表示する
-      (しかし一切のキーを奪わず、候補の選択操作は出来ない)
-   2. その状態で明示的にC-M-iを押すと候補の選択が出来るようになる
-      (同時に最初の候補が選択されるもしくは唯一ある候補が入力される)
-   という動作はまさに理想的なので, そう振る舞う様に.
-*** =corfu-terminal=: ターミナル上で利用可能に
-    :PROPERTIES:
-    :CUSTOM_ID: orgf33751c6
-    :END:
-    Emacs 31 からは不要となる, という話だがどうかな…?
-    #+begin_src emacs-lisp :tangle init.el
-(leaf corfu-terminal ;; <
-  :emacs>= 29.1
-  :emacs<  31 ;; >
-  :ensure t
-  :config
-  (setq corfu-terminal-disable-on-gui t
-        corfu-terminal-enable-on-minibuffer nil
-        corfu-terminal-resize-minibuffer nil
-        )
-  :hook (tty-setup-hook . corfu-terminal-mode)
-  )
-    #+end_src
-*** =nerd-icons-corfu=: 候補のアイコン表示
-    :PROPERTIES:
-    :CUSTOM_ID: org33c60dd3
-    :END:
-    以前は =kind-icon= を nerd-icon に remap して利用していたけれど
-    直接 nerd-icon を指定する様に.
-    #+begin_src emacs-lisp :tangle init.el
-(leaf nerd-icons-corfu ;; <
-  :emacs>= 29.1
-  :ensure t
-  )
-    #+end_src
-*** =corfu= 本体の設定
-    :PROPERTIES:
-    :CUSTOM_ID: org09d27f19
-    :END:
-    =corfu-auto= が動いて補完が有効になった途端にあまりにも沢山のキーバイドが
-    上書きされてまともな編集が困難になり =C-g= を連打する羽目になるので,
-    必要な部分を除いてキーバイドを削除することに.
-    - [[https://misohena.jp/blog/2024-02-15-separate-notification-and-selection-with-corfu-auto.html][Corfuの自動補完で候補の存在を伝える事と候補を選べるようにする事を分離する | Misohena Blog]]
-    同じ事を考えている方もいらっしゃるわけだが↑のコードは私の手元では動作しなかった.
-    はて, なんだろうね. keymap を一段挟むってのは良いアイデアだと思うんだけれど.
-    #+begin_src emacs-lisp :tangle init.el
-(leaf corfu ;; <
-  :emacs>= 29.1
-  :ensure t
+   以前は =corfu= + =cape= を使っていたが,
+   - =corfu-auto= が有効になると大量のキーバインドが上書きされて編集が困難になる
+     (なので殆どのキーを =nil= にしていた)
+   - Emacs ≧ 31 では TTY でも child frame が使われる様になり,
+     補完時にカーソルがあらぬ場所へ飛んだり, =cde= が child frame を拾って誤動作したりする
+   ので, Emacs 30 から同梱されている =completion-preview-mode= に移行した.
+
+   候補の先頭をカーソルの後ろに薄く表示するだけで,
+   キーを奪うのはプレビュー表示中のみ.
+   ただし既定では表示中の =TAB= (=C-i=) が「確定」になり, インデントのつもりで暴発するので外して,
+   corfu の時と同じく =C-c RET= で確定, =C-c TAB= で候補一覧, とする.
+   候補一覧は =consult-completion-in-region= で vertico + orderless(+migemo) を使う.
+
+   ただし completion-preview は候補一覧 (minibuffer) の表示中もゴースト文字を *わざと* 残す
+   (=completion-preview--window-selection-change= は =minibuffer-selected-window= を除外している).
+   consult は minibuffer 表示中に元のテキストを不可視にして候補をバッファ内にプレビューするので,
+   両者が重なって =(def= → =(undefcustom= の様に表示が崩れる.
+   本体に切り替えのオプションは無いので, 候補一覧を開く前にプレビューを消す advice を追加している.
+
+   また, corfu (+ nerd-icons-corfu) では capf の =:company-kind= で関数/変数などのアイコンを付けていたが,
+   =consult-completion-in-region= は =:company-kind= を minibuffer に引き継がない.
+   eglot はカテゴリ =eglot-capf= で nerd-icons-completion が LSP の kind 別アイコンを付けてくれるので,
+   カテゴリが =nil= の capf (elisp など) に限って =:company-kind= からアイコンを付ける affixation を足す.
+   nerd-icons-completion はカテゴリ =nil= にも矢印アイコンを付けるので, 二重にならない様に =nil= の項目は外す.
+   (副作用: kind もカテゴリも無い補完には何もアイコンが付かなくなる)
+
+   cape を外したので, 以下は使えなくなった. 必要になったら cape だけ戻すこと.
+   - =cape-file=: バッファ内でのパス補完
+   - =cape-keyword=: キーワード補完
+   - =cape-elisp-block=: org の src ブロック内での elisp 補完
+   - =cape-tex=: =\alpha= → α
+   #+begin_src emacs-lisp :tangle init.el
+(leaf completion-preview
+  :tag "builtin"
   ;; -------------------------------------------------------------------------
-  :bind (:corfu-map
-         ("<remap> <move-beginning-of-line>" . nil)  ;; #'corfu-prompt-beginning
-         ("<remap> <move-end-of-line>"       . nil)  ;; #'corfu-prompt-end
-         ("<remap> <beginning-of-buffer>"    . nil)  ;; #'corfu-first
-         ("<remap> <end-of-buffer>"          . nil)  ;; #'corfu-last
-         ("<remap> <scroll-down-command>"    . nil)  ;; #'corfu-scroll-down
-         ("<remap> <scroll-up-command>"      . nil)  ;; #'corfu-scroll-up
-         ("<remap> <next-line>"              . nil)  ;; #'corfu-next
-         ("<remap> <previous-line>"          . nil)  ;; #'corfu-previous
-         ("<remap> <completion-at-point>"    . nil)  ;; #'corfu-complete
-         ("<remap> <keyboard-escape-quit>"   . nil)  ;; #'corfu-reset
-         ("<down>"                           . nil)  ;; #'corfu-next
-         ("<up>"                             . nil)  ;; #'corfu-previous
-         ("M-n"                              . nil)  ;; #'corfu-next
-         ("M-p"                              . nil)  ;; #'corfu-previous
-         ("C-g"                              . corfu-quit)
-         ("RET"                              . nil)  ;; #'corfu-insert
-         ("TAB"                              . nil)  ;; #'corfu-complete
-         ("M-TAB"                            . nil)  ;; #'corfu-expand
-         ("M-g"                              . nil)  ;; #'corfu-info-location
-         ("M-h"                              . nil)  ;; #'corfu-info-documentation
-         ("M-SPC"                            . nil)  ;; #'corfu-insert-separator
-         ("<return>"                         . nil)
-         ("<left>"                           . nil)
-         ("<right>"                          . nil)
-         ("<up>"                             . nil)
-         ("<down>"                           . nil)
-         ("C-a"                              . nil)
-         ("C-e"                              . nil)
-         ("C-p"                              . corfu-previous)
-         ("C-n"                              . corfu-next)
-         ("C-c RET"                          . corfu-insert)
-         ("C-c TAB"                          . corfu-complete)
-         ("C-c SPC"                          . corfu-insert-separator)
+  :preface
+;;;###autoload
+  (defun my:completion-preview-hide-before-in-region (&rest _)
+    "候補一覧 (`consult-completion-in-region') を開く前にプレビューを消す.
+消さないと consult のバッファ内プレビューとゴースト文字が重なって表示が崩れる."
+    (when (bound-and-true-p completion-preview-active-mode)
+      (completion-preview-active-mode -1)))
+  ;; -------------------------------------------------------------------------
+  (defvar my:completion-kind-icons
+    '((function . (nerd-icons-codicon "nf-cod-symbol_method"    nerd-icons-blue))
+      (variable . (nerd-icons-codicon "nf-cod-symbol_variable"  nerd-icons-lpurple))
+      (keyword  . (nerd-icons-codicon "nf-cod-symbol_keyword"   nerd-icons-orange))
+      (face     . (nerd-icons-mdicon  "nf-md-format_color_fill" nerd-icons-pink))
+      (module   . (nerd-icons-codicon "nf-cod-package"          nerd-icons-orange))
+      (t        . (nerd-icons-codicon "nf-cod-symbol_misc"      nerd-icons-silver)))
+    "`:company-kind' の値とアイコンの対応. 該当しない kind は t のアイコン.")
+;;;###autoload
+  (defun my:completion-kind-icon (kind)
+    "KIND に対応するアイコン(+空白)を返す."
+    (pcase-let ((`(,fn ,name ,face)
+                 (alist-get kind my:completion-kind-icons
+                            (alist-get t my:completion-kind-icons))))
+      (concat (funcall fn name :face face) " ")))
+;;;###autoload
+  (defun my:consult-completion-in-region-with-kind (orig start end table pred)
+    "カテゴリが nil の capf の候補に `:company-kind' からアイコンを付ける.
+eglot などカテゴリのあるものは nerd-icons-completion に任せる."
+    (let ((kind-fn (plist-get completion-extra-properties :company-kind))
+          (ann     (plist-get completion-extra-properties :annotation-function)))
+      (if (or (not kind-fn)
+              (plist-get completion-extra-properties :affixation-function)
+              (completion-metadata-get
+               (completion-metadata (buffer-substring-no-properties start end)
+                                    table pred)
+               'category))
+          (funcall orig start end table pred)
+        (let ((completion-extra-properties
+               (plist-put (copy-sequence completion-extra-properties)
+                          :affixation-function
+                          (lambda (cands)
+                            (mapcar (lambda (cand)
+                                      (list cand
+                                            (my:completion-kind-icon (funcall kind-fn cand))
+                                            (or (and ann (funcall ann cand)) "")))
+                                    cands)))))
+          (funcall orig start end table pred)))))
+  ;; -------------------------------------------------------------------------
+  :advice ((:before consult-completion-in-region
+                    my:completion-preview-hide-before-in-region)
+           (:around consult-completion-in-region
+                    my:consult-completion-in-region-with-kind))
+  ;; -------------------------------------------------------------------------
+  :bind (:completion-preview-active-mode-map
+         ("C-i"     . nil)                          ;; TAB での確定は暴発するので無効化
+         ("C-c RET" . completion-preview-insert)    ;; 確定
+         ("C-c TAB" . completion-preview-complete)  ;; 候補一覧 (M-i も同じ)
          )
   ;; -------------------------------------------------------------------------
-  :hook (emacs-startup-hook . global-corfu-mode)
-  ;; -------------------------------------------------------------------------
-  :custom (;; Emacs 30 and newer: Disable Ispell completion function.
-           ;; Try `cape-dict' as an alternative.
-           (text-mode-ispell-word-completion . nil)
-           )
-  ;; -------------------------------------------------------------------------
-  :config
-  (setq text-mode-ispell-word-completion nil
-        corfu-cycle                      t
-        corfu-auto                       t
-        tab-always-indent                t  ;; 'complete だと TAB で補完暴発が...
-        completion-cycle-threshold       4
-        corfu-preview-current            nil
-        corfu-preselect                  'prompt
-        corfu-quit-no-match              t
-        )
-  (add-to-list 'corfu-margin-formatters #'nerd-icons-corfu-formatter)
-  )
-    #+end_src
-    #+begin_src emacs-lisp :tangle init.el
-(leaf corfu-popupinfo
-  :after corfu
-  :hook (corfu-mode . corfu-popupinfo-mode)
-  )
-    #+end_src
-** =cape=: Completion At Point Extensions … 補完 backend
-   :PROPERTIES:
-   :CUSTOM_ID: org3b1ea0b6
-   :END:
-   cape は capf を拡張するパッケージ
-   - =capf= = completion-at-point-function
-   - =cape= = completion-at-point-extension
-   [[https://github.com/minad/cape/blob/main/README.org][README]] によれば沢山補完バックエンドがあるみたい.
-   #+begin_src emacs-lisp :tangle init.el
-(leaf cape ;; <
-  :emacs>= 29.1
-  :ensure t
-  :advice
-  ((:around eglot-completion-at-point cape-wrap-buster)
-   (:around eglot-completion-at-point cape-wrap-nonexclusive))
   :init
-  (setq cape-dabbrev-check-other-buffers nil)
-  ;; (add-to-list 'completion-at-point-functions #'cape-dabbrev)
-  (add-to-list 'completion-at-point-functions #'cape-file)
-  (add-to-list 'completion-at-point-functions #'cape-keyword)
-  (add-to-list 'completion-at-point-functions #'cape-elisp-block)
-  (add-to-list 'completion-at-point-functions #'cape-tex)
+  (setq completion-preview-minimum-symbol-length 3
+        ;; TAB はインデントのみ: 'complete だと TAB で補完暴発が...
+        tab-always-indent                t
+        completion-cycle-threshold       4
+        ;; Emacs 30 and newer: Disable Ispell completion function.
+        text-mode-ispell-word-completion nil
+        ;; M-TAB / C-c TAB での候補一覧は minibuffer (vertico) で
+        completion-in-region-function    #'consult-completion-in-region
+        )
+  ;; -------------------------------------------------------------------------
+  :hook (emacs-startup-hook . global-completion-preview-mode)
   )
    #+end_src
 ** =orderless=: 補完候補の選択
@@ -2529,6 +2512,9 @@ https://github.com/minad/consult/wiki#toggle-preview-during-active-completion-se
    :ensure t
    :config
    (setq nerd-icons-completion-icon-size 1)
+   ;; カテゴリ nil の矢印アイコンは外す: completion-preview の節を参照
+   (setq nerd-icons-completion-category-icons
+         (assq-delete-all nil (copy-sequence nerd-icons-completion-category-icons)))
    :hook
    (emacs-startup-hook . nerd-icons-completion-mode)
    )
@@ -6335,6 +6321,11 @@ pdflang={%l}}
        `(org-block-end-line                               ((t :background ,bg-main :foreground ,fg-prose-block-delimiter :extend t)))
        ;; completions
        `(completions-group-title                          ((,c :inherit modus-themes-slant :foreground ,name :height 1)))
+       ;; completion-preview: インライン候補は本文と区別できる様に薄く.
+       ;; 既定は shadow (= fg-dim) で本文と見分けにくく,
+       ;; 候補が一つだけの時 (exact) は modus の match 色(青)になって目立つので, どちらも border 色に.
+       `(completion-preview                               ((t :foreground ,border)))
+       `(completion-preview-exact                         ((t :inherit completion-preview-common :underline t)))
        )))
   )
   #+end_src

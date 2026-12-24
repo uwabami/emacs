@@ -244,7 +244,11 @@ distclean: clean
    とはいえ, デフォルト値のままだと
    起動時に結構 garbage-collect が走って遅くなるので,
    起動時には =most-positive-fixnum= にしておいて,
-   起動後に =emacs-startup-hook= で default に戻すようにしてみた.
+   起動後に default に戻すようにしてみた.
+   =emacs-startup-hook= の中で戻すと, 起動中に溜まったゴミをその場で回収するので
+   起動時間が伸びる (計測で 58ms). そこで, 起動後に入力が途切れた時 (idle timer) に戻す.
+   閾値の変更と GC (=garbage-collection-messages= は nil) はメッセージを出さないので,
+   echo area の Boot Summary は消えない.
 *** TODO 起動時の GC threshold の最大化, 起動後に元に戻す様にする [0/1]
     :PROPERTIES:
     :CUSTOM_ID: org3977c5ee
@@ -254,7 +258,9 @@ distclean: clean
       garbage-collection-messages nil)
 (add-hook 'emacs-startup-hook
           (lambda ()
-            (setq gc-cons-threshold 800000)
+            (run-with-idle-timer 1.0 nil
+                                 (lambda ()
+                                   (setq gc-cons-threshold 800000)))
             ;; (setq gc-cons-threshold (* 128 1024 1024))
             ))
     #+end_src
@@ -1289,9 +1295,6 @@ Emacs.reverseVideo: true
     (emacs-startup-hook . global-hl-line-mode)
     (emacs-startup-hook . (lambda ()
                             (auto-fill-mode -1)))
-    ;; SVG を表示ではなく XML 編集するために.
-    (emacs-startup-hook . (lambda ()
-                            (auto-image-file-mode 0)))
     ;; 改行時の自動インデントを無効化.
     ;; 変数を setq しても mode 自体は無効にならないので関数で止める.
     (emacs-startup-hook . (lambda ()
@@ -2572,13 +2575,23 @@ https://github.com/minad/consult/wiki#toggle-preview-during-active-completion-se
   ;; 補完でも icon 表示
   (leaf nerd-icons-completion
    :ensure t
+   :preface
+   ;; 有効化すると nerd-icons の読み込みで起動が遅くなる (計測で 38ms) ので,
+   ;; 起動時ではなく, 最初に minibuffer を開いた時に有効にする.
+   ;; なお marginalia-mode-hook の nerd-icons-completion-marginalia-setup も
+   ;; 起動時に有効化してしまうので, そちらは使わない (下の marginalia の :hook を参照).
+;;;###autoload
+   (defun my:nerd-icons-completion-enable-once ()
+     "最初に minibuffer を開いた時に `nerd-icons-completion-mode' を有効にし, この関数を hook から外す."
+     (remove-hook 'minibuffer-setup-hook #'my:nerd-icons-completion-enable-once)
+     (nerd-icons-completion-mode 1))
    :config
    (setq nerd-icons-completion-icon-size 1)
    ;; カテゴリ nil の矢印アイコンは外す: completion-preview の節を参照
    (setq nerd-icons-completion-category-icons
          (assq-delete-all nil (copy-sequence nerd-icons-completion-category-icons)))
    :hook
-   (emacs-startup-hook . nerd-icons-completion-mode)
+   (minibuffer-setup-hook . my:nerd-icons-completion-enable-once)
    )
   :bind (("M-A" . marginalia-cycle)
          (:minibuffer-local-map
@@ -2590,7 +2603,8 @@ https://github.com/minad/consult/wiki#toggle-preview-during-active-completion-se
         )
   :hook
   ((emacs-startup-hook . marginalia-mode)
-   (marginalia-mode-hook . nerd-icons-completion-marginalia-setup)
+   ;; 起動時に nerd-icons-completion-mode を有効にしてしまうので使わない (上を参照)
+   ;; (marginalia-mode-hook . nerd-icons-completion-marginalia-setup)
    )
   )
    #+end_src
@@ -3074,7 +3088,10 @@ Handles Doxygen style (!>) and ignores code blocks or separator lines."
    #+begin_src emacs-lisp :tangle init.el
 (leaf rainbow-mode
   :ensure t
-  :hook (emacs-startup-hook . rainbow-mode)
+  ;; rainbow-mode はバッファ毎の minor-mode (global 版は無い).
+  ;; emacs-startup-hook では *scratch* でしか有効にならないので, 色指定の多いモードで有効にする.
+  ;; それ以外は都度 M-x rainbow-mode
+  :hook ((css-mode-hook scss-mode-hook emacs-lisp-mode-hook) . rainbow-mode)
   )
    #+end_src
 ** =markdown-mode=: Markdown 関連
@@ -6216,8 +6233,7 @@ pdflang={%l}}
              modus-themes-with-colors)
   :hook
   ((emacs-startup-hook . (lambda()
-                           (modus-themes-load-theme 'modus-vivendi)
-                           (load-theme 'modus-vivendi :no-confirm)))
+                           (modus-themes-load-theme 'modus-vivendi)))
    (modus-themes-after-load-theme-hook . (lambda ()
                                            (my:modus-themes-custom-faces)
                                            (my:setup-gui-frame)

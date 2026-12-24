@@ -2,7 +2,7 @@
 #+title: Emacs の設定
 #+options: auto-id:t H:6
 #+startup: content
-#+date: 2026-12-10 17:45:57
+#+date: 2026-12-21 23:08:02
 * はじめに
   :PROPERTIES:
   :CUSTOM_ID: org66fa74cd
@@ -358,8 +358,7 @@ distclean: clean
         (tool-bar-lines . 0)
         (vertical-scroll-bars . nil)
         (horizontal-scroll-bars . nil)
-        (blink-cursor-mode . nil)
-        (column-number-name . nil)))
+        (blink-cursor-mode . nil)))
 (setq frame-inhibit-implied-resize t)
 (setq ring-bell-function 'ignore)
 (setq use-file-dialog nil)
@@ -382,12 +381,16 @@ distclean: clean
 (setq auto-save-list-file-prefix nil)
    #+end_src
    以下はここで設定するのが良いのかいまいちわかっていないあれこれ.
+
+   *MEMO* 以前は =(setq site-run-file nil)= もここで設定していたが,
+   Emacs ≧ 31 では site-start.el が =early-init.el= より *前* に読み込まれるため無意味になった.
+   (Debian の =/etc/emacs/site-start.d= はそのまま読み込まれる)
    #+begin_src emacs-lisp :tangle (if (boundp 'early-init-file) "early-init.el" "init.el")
 (setq-default vc-handled-backends '(Git))
 (setq vc-follow-symlinks t)
 (setq history-delete-duplicates t)
-(setq load-prefer-newer noninteractive)
-(setq site-run-file nil)
+;; el と elc は新しい方を読み込む
+(setq load-prefer-newer t)
 (provide 'early-init)
 ;;; early-init.el ends here
    #+end_src
@@ -443,8 +446,7 @@ distclean: clean
 ;;;###autoload
 (defun my:package-menu--remove-excluded-packages (orig)
   "Exclude specified packages from package-upgrade"
-  (eval-when-compile (require 'dash nil 'noerror))
-  (let ((included (-filter
+  (let ((included (seq-filter
                    (lambda (entry)
                      (let ((name (symbol-name (package-desc-name (car entry)))))
                        (not (member name my:package-update-exclude))))
@@ -456,24 +458,24 @@ distclean: clean
 ;; ---------------------------------------------------------------------------
    #+end_src
    #+begin_src emacs-lisp :tangle init.el
-;;;###autoload
-(defun my:package-quickstart-refresh-silently ()
-  "Compile-Log を表示せずに package-quickstart-refresh を実行するラッパー関数"
-  (interactive)
-  (let ((byte-compile-warnings nil)      ;; 警告を生成しない
-        (byte-compile-verbose nil)       ;; 詳細ログを出さない
-        (inhibit-message t)              ;; メッセージエリアの出力も抑制
-        ;; *Compile-Log* バッファが表示されようとしたら「何もしない」設定にする
-        (display-buffer-alist
-         '(("\\*Compile-Log\\*" display-buffer-no-window (allow-no-window . t)))))
-    (with-current-buffer (get-buffer-create "*Compile-Log*")
-      ;; 念のためログバッファを空にしておく（以前のログが残っているとポップアップの原因になることがあるため）
-      (let ((inhibit-read-only t))
-        (erase-buffer)))
-    ;; 実行
-    (package-quickstart-refresh)))
-;;
-(add-hook 'kill-emacs-hook #'my:package-quickstart-refresh-silently)
+;; ;;;###autoload
+;; (defun my:package-quickstart-refresh-silently ()
+;;   "Compile-Log を表示せずに package-quickstart-refresh を実行するラッパー関数"
+;;   (interactive)
+;;   (let ((byte-compile-warnings nil)      ;; 警告を生成しない
+;;         (byte-compile-verbose nil)       ;; 詳細ログを出さない
+;;         (inhibit-message t)              ;; メッセージエリアの出力も抑制
+;;         ;; *Compile-Log* バッファが表示されようとしたら「何もしない」設定にする
+;;         (display-buffer-alist
+;;          '(("\\*Compile-Log\\*" display-buffer-no-window (allow-no-window . t)))))
+;;     (with-current-buffer (get-buffer-create "*Compile-Log*")
+;;       ;; 念のためログバッファを空にしておく（以前のログが残っているとポップアップの原因になることがあるため）
+;;       (let ((inhibit-read-only t))
+;;         (erase-buffer)))
+;;     ;; 実行
+;;     (package-quickstart-refresh)))
+;; ;;
+;; (add-hook 'kill-emacs-hook #'my:package-quickstart-refresh-silently)
    #+end_src
 ** [[https://github.com/conao3/leaf.el][leaf.el]]
    :PROPERTIES:
@@ -506,7 +508,6 @@ distclean: clean
   :ensure t
   :init
   (leaf blackout :ensure t)
-  (leaf shut-up :ensure t)
   :config
   (leaf-keywords-init)
   )
@@ -865,6 +866,8 @@ C-u を付けて実行すると, 埋める文字を指定可能(例: = や * な
              ;; Emacs だけ全角幅判定 -----------------------------------------
              ;; ○ =#x25CB= WHITE CIRCLE=
              (aset char-width-table #x25cb 1)
+             ;; ※ =#x203b= REFERENCE MARK=
+             (aset char-width-table #x203b 1)
              ;; --------------------------------------------------------------
              ;; 結合文字に幅を持たせて絵文字の表示を全角に
              (aset char-width-table #xFE0F 1)
@@ -1153,8 +1156,6 @@ Emacs.reverseVideo: true
   ;; setq か customize-set-variable か setop か, という話はあるものの.
   (setq user-full-name (concat (getenv "DEBFULLNAME")) ;; 名前
         user-mail-address (concat (getenv "DEBEMAIL")) ;; メールアドレス
-        ;; el と elc は新しい方を読み込む
-        load-prefer-newer t
         ;; local network は常に信頼
         nsm-trust-local-network t
         ;; ファイル保存先を ~/.emacs.d 以下にブチ撒ける諸々の整理
@@ -1216,8 +1217,6 @@ Emacs.reverseVideo: true
         ;;
         ;; 略語は静かに保存
         save-abbrevs 'silently
-        ;;
-        electric-indent-mode nil
         )
   :config
   ;; (defalias 'yes-or-no-p 'y-or-n-p)
@@ -1230,6 +1229,10 @@ Emacs.reverseVideo: true
     ;; SVG を表示ではなく XML 編集するために.
     (emacs-startup-hook . (lambda ()
                             (auto-image-file-mode 0)))
+    ;; 改行時の自動インデントを無効化.
+    ;; 変数を setq しても mode 自体は無効にならないので関数で止める.
+    (emacs-startup-hook . (lambda ()
+                            (electric-indent-mode -1)))
     ;; transinet-mark: 選択リージョンに色付け
     (emacs-startup-hook . transient-mark-mode)
     ;; 3日変更の無かった buffer を自動的に閉じる
@@ -1513,8 +1516,6 @@ exclude list."
         ;; (ps-line-number-start   1)
         ;; (ps-line-number-step    1)
         )
-  :hook
-  (defalias 'ps-mule-header-string-charset 'ignore)
   :config
   ;; (setq ps-mule-font-info-database-default
   ;;       '((iso-8859-1
@@ -2447,7 +2448,7 @@ https://github.com/minad/consult/wiki#toggle-preview-during-active-completion-se
          )
   ;; -------------------------------------------------------------------------
   :init
-  (setq xref-show-xref-funcion          #'consult-xref
+  (setq xref-show-xrefs-function        #'consult-xref
         xref-show-definitions-function  #'consult-xref
         consult-preview-excluded-files '("\\`/[^/|:]+:" "\\.gpg\\'" "\\.plist\\'")
         ;; consult-preview-key  "C-v"
@@ -2575,7 +2576,7 @@ https://github.com/minad/consult/wiki#toggle-preview-during-active-completion-se
    サーバの呼び出し自体は言語毎に hook で設定する.
    #+begin_src emacs-lisp :tangle init.el
 (leaf eglot
-  :ensure t
+  :tag "builtin"
   :bind (("M-t" . xref-find-definitions)
          ("M-r" . xref-find-references))
   :config
@@ -2607,7 +2608,7 @@ https://github.com/minad/consult/wiki#toggle-preview-during-active-completion-se
    =eglot= と同時に利用されるので、一応設定しておく.
    #+begin_src emacs-lisp :tangle init.el
 (leaf flymake
-  :ensure t
+  :tag "builtin"
   :bind (:flymake-mode-map
          ("C-c C-p" . flymake-goto-prev-error)
          ("C-c C-n" . flymake-goto-next-error)
@@ -2615,7 +2616,7 @@ https://github.com/minad/consult/wiki#toggle-preview-during-active-completion-se
   :config
   (require 'flymake-proc nil 'noerror)
   (setq flymake-indicator-type nil
-        flyamke-show-diagnostic-at-end-of-line t)
+        flymake-show-diagnostics-at-end-of-line t)
   )
 (leaf flymake-diagnostic-at-point
   :disabled t
@@ -3364,7 +3365,7 @@ Handles Doxygen style (!>) and ignores code blocks or separator lines."
     :END:
     #+begin_src emacs-lisp :tangle init.el
 (leaf ruby-ts-mode
-  :ensure t
+  :tag "builtin"
   :mode ("\\.rb\\'")
   :preface
   (add-to-list 'major-mode-remap-alist '(ruby-mode . ruby-ts-mode))
@@ -3376,7 +3377,7 @@ Handles Doxygen style (!>) and ignores code blocks or separator lines."
    :END:
    フォントロックとインデントのためだけに入れたアレコレのモード
    #+begin_src emacs-lisp :tangle init.el
-(leaf toml-ts-mode :ensure t)
+(leaf toml-ts-mode :tag "builtin")
 ;; (leaf php-mode :ensure t)
 (leaf tmux-mode :ensure t)
    #+end_src
@@ -3735,17 +3736,10 @@ Handles Doxygen style (!>) and ignores code blocks or separator lines."
       (mime-preview-play-current-entity-orig ignore-examples mode)
     (let* ((entity (get-text-property (point) 'mime-view-entity))
            (name (mime-entity-safe-filename entity))
-           ;; WinApps の Word や Excel で開くには $HOME 以下にファイルが無いと駄目なので
            (filename (expand-file-name (if (and name (not (string= name "")))
                                            name
                                          "~/Downloads/")
-                                       "~/Downloads/"))
-           ;; 以下, 古い設定: /tmp/EMIXXXX/ 以下にファイルを保存し open で開く場合
-           ;; (filename (expand-file-name (if (and name (not (string= name "")))
-           ;;                                 name
-           ;;                               (make-temp-name "EMI"))
-           ;;                             (make-temp-file "EMI" 'directory)))
-           )
+                                       "~/Downloads/")))
       (mime-write-entity-content entity filename)
       (message "External method is starting...")
       (let* ((process-name
@@ -3753,10 +3747,41 @@ Handles Doxygen style (!>) and ignores code blocks or separator lines."
              (process
               (start-process process-name
                              mime-echo-buffer-name
+                             "sh" "-c"
+                             "exec \"$1\" \"$2\" </dev/null >/dev/null 2>&1"
+                             "sh"
                              my:mime-preview-play-current-entity-appname
                              filename)))
         (set-alist 'mime-mailcap-method-filename-alist process filename)
         (set-process-sentinel process 'mime-mailcap-method-sentinel)))))
+;; (defun mime-preview-play-current-entity (&optional ignore-examples mode)
+;;   (interactive "P")
+;;   (if (and mode (not (equal mode "play")))
+;;       (mime-preview-play-current-entity-orig ignore-examples mode)
+;;     (let* ((entity (get-text-property (point) 'mime-view-entity))
+;;            (name (mime-entity-safe-filename entity))
+;;            ;; WinApps の Word や Excel で開くには $HOME 以下にファイルが無いと駄目なので
+;;            (filename (expand-file-name (if (and name (not (string= name "")))
+;;                                            name
+;;                                          "~/Downloads/")
+;;                                        "~/Downloads/"))
+;;            ;; 以下, 古い設定: /tmp/EMIXXXX/ 以下にファイルを保存し open で開く場合
+;;            ;; (filename (expand-file-name (if (and name (not (string= name "")))
+;;            ;;                                 name
+;;            ;;                               (make-temp-name "EMI"))
+;;            ;;                             (make-temp-file "EMI" 'directory)))
+;;            )
+;;       (mime-write-entity-content entity filename)
+;;       (message "External method is starting...")
+;;       (let* ((process-name
+;;               (concat my:mime-preview-play-current-entity-appname " " filename))
+;;              (process
+;;               (start-process process-name
+;;                              mime-echo-buffer-name
+;;                              my:mime-preview-play-current-entity-appname
+;;                              filename)))
+;;         (set-alist 'mime-mailcap-method-filename-alist process filename)
+;;         (set-process-sentinel process 'mime-mailcap-method-sentinel)))))
 (setq mime-play-delete-file-immediately nil)
 (setq mime-view-mailcap-files '("~/.mailcap"))
      #+end_src
@@ -4892,7 +4917,7 @@ MimeType=application/mbox;message/rfc822;x-scheme-handler/mailto;
    目新しい設定はしていない, と思う．
    #+begin_src emacs-lisp :tangle init.el
 (leaf org
-  :ensure t
+  :tag "builtin"
   ;; 昔のメモ(howm)も org-mode で開く
   :mode "\\.org\\'" "\\.howm\\'"
   :bind (("C-x n s" . org-narrow-to-subtree)
@@ -6068,7 +6093,7 @@ pdflang={%l}}
 ;;   :config
 ;;   (setq treesit-font-lock-level 4)
 ;;   )
-(leaf ruby-mode :ensure t)
+(leaf ruby-mode :tag "builtin")
 (leaf lua-mode :ensure t)
 (leaf ssh-config-mode :ensure t)
 (leaf fish-mode :ensure t :mode "\\.fish\\'")

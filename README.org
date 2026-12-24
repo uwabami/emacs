@@ -2,7 +2,7 @@
 #+title: Emacs の設定
 #+options: auto-id:t H:6
 #+startup: content
-#+date: 2026-12-21 23:08:02
+#+date: 2026-12-24 23:59:49
 * はじめに
   :PROPERTIES:
   :CUSTOM_ID: org66fa74cd
@@ -859,7 +859,7 @@ C-u を付けて実行すると, 埋める文字を指定可能(例: = や * な
   (set-coding-system-priority 'utf-8 'euc-jp 'iso-2022-jp 'cp932)
   )
    #+end_src
-** East Asian Ambiguos 対応 [0/2]
+** East Asian Ambiguos 対応 [2/2]
    :PROPERTIES:
    :CUSTOM_ID: orgd3ca00ac
    :END:
@@ -875,11 +875,19 @@ C-u を付けて実行すると, 埋める文字を指定可能(例: = や * な
    - =(global-auto-composition-mode 1)=
    - =(aset char-width-table #xFE0F 1))=
    で結合文字に幅を持たせて, VS16 のある絵文字を全角幅にしています.
-   - [ ] East Asian Ambigous Width が N の range にある絵文字の扱い.
-     - N + VS16 なら全角絵文字, N 単体なら半角なのだけれど,
-       tmux は locale を参照するので常に 2文字幅だと勘定しちゃう...
-   - [ ] 偶に Emacs でだけ全角幅になっている文字列がある, ような?
-     - =#x25CB: WHITE CIRCLE=
+   - [X] East Asian Ambigous Width が N の range にある絵文字の扱い.
+     - N + VS16 なら全角絵文字, N 単体なら半角.
+       tmux は glibc の wcwidth を使うので, N の文字は単体なら 1, VS16 付きなら 2 となり Emacs と一致する.
+     - ただし tmux は独自の表 (utf8.c の =utf8_default_width_cache=) で一部の文字を幅 2 に固定していて,
+       肌色修飾子を付けられる N/A の 9 文字 (☝ ⛹ ✌ ✍ 🏋 🏌 🕴 🕵 🖐) は単体でも 2 になる.
+       tmux.conf の =codepoint-widths= でこれらを幅 1 にして揃えた
+       (VS16 付きは =variation-selector-always-wide= で 2 のまま).
+       #+begin_src tmux
+set -as codepoint-widths "U+261D=1,U+26F9=1,U+270C-U+270D=1,U+1F3CB-U+1F3CC=1,U+1F574-U+1F575=1,U+1F590=1"
+       #+end_src
+   - [X] 偶に Emacs でだけ全角幅になっている文字列がある, ような?
+     - ○ =#x25CB: WHITE CIRCLE=
+     - ※ =#x203b: REFERENCE MARK=
    #+begin_src emacs-lisp :tangle init.el
 (leaf *handle-eaw-char-width
   :hook (emacs-startup-hook
@@ -900,6 +908,39 @@ C-u を付けて実行すると, 埋める文字を指定可能(例: = や * な
              (auto-composition-mode 1)
              ))
   )
+   #+end_src
+   *MEMO: 異体字セレクタ (VS15/VS16) 付きの文字の幅と TTY* (2026-12-24)
+   - 環境: foot + tmux (VS15 patch, =variation-selector-always-wide on=), =TERM=tmux-direct emacs -nw=
+   - 端末 (tmux) 側の幅: W + VS16 = 2, W + VS15 = 1, N + VS16 = 2, N + VS15 = 1
+   - Emacs 側 (上の設定, =#xFE0F= を幅 1):
+     - 自動合成は効くが, VS16 は幅 1 なので =compose-gstring-for-terminal= は
+       基底の文字と VS16 を別のクラスタにする
+     - 幅の計算 (=current-column=, =posn-at-point=, =string-width=) では W + VS16 は 3 桁
+     - 一方, 端末へのカーソル移動はグリフの個数で数えているらしく, W + VS16 は 2 桁となり tmux と一致
+     - その結果, 表示もカーソル位置も正しい.
+       - ただし point が基底の文字と VS16 の間に止まるので,
+         =C-f= / =C-b= が 1 回余分に必要で, VS16 だけを消すこともできる.
+   - 試したが見送ったこと: =compose-gstring-for-terminal= の結果を後処理して,
+     基底の文字 + VS を幅 2 の 1 クラスタにまとめる advice
+     - 表示幅は tmux と一致するが「幅 2 のグリフ 1 個」になるので, グリフの個数で数える処理とずれる
+       - カーソル位置の表示が崩れる
+       - hl-line など =:extend t= の face の行で, 行末までの空白が多すぎて次の行に溢れる
+         (xdisp.c の =extend_face_to_end_of_line= が =glyph_row->used= を桁数として使っている)
+     - 直すには Emacs 本体の修正が必要?
+       - カーソル移動については確認していない. 面倒なのでこっちは保留
+   #+begin_src diff :tangle no
+--- a/src/xdisp.c
++++ b/src/xdisp.c
+@@ extend_face_to_end_of_line
+       /* Make sure our idea of current_x is in sync with the glyphs
+ 	 actually in the glyph row.  They might differ because
+ 	 append_space_for_newline can insert one glyph without
+ 	 updating current_x.  */
+-      it->current_x = it->glyph_row->used[TEXT_AREA];
++      it->current_x = 0;
++      for (struct glyph *g = it->glyph_row->glyphs[TEXT_AREA],
++             *e = g + it->glyph_row->used[TEXT_AREA]; g < e; g++)
++        it->current_x += g->pixel_width;
    #+end_src
    以下は表示のテスト
    #+begin_src emacs-lisp :tangle no

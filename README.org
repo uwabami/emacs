@@ -399,6 +399,11 @@ distclean: clean
    :CUSTOM_ID: org0242b000
    :END:
    [[https://zenn.dev/takeokunn/articles/56010618502ccc][Emacsを世界最速級で起動する方法]] より
+
+   以前は =after-init-hook= で表示していたが, TTY では =after-init-hook= の *後* に
+   端末の初期化 (=tty-run-terminal-initialization=) が走ってエコーエリアが消されてしまう.
+   起動処理が全て終わった =window-setup-hook= の最後で表示する.
+   (Hooks は after-init-hook から起動完了までの時間: 端末の初期化と =emacs-startup-hook= を含む)
    #+begin_src emacs-lisp :tangle init.el
 ;;;###autoload
 (defun my:inhibit-startup-echo-area-message-advice ()
@@ -415,14 +420,14 @@ distclean: clean
          (total-emacs-time (* 1000 (float-time (time-subtract after-init-time before-init-time))))
          ;; init.el のロード開始から after-init-hook までの時間
          (init-load-time (* 1000 (float-time (time-subtract after-init-time my:before-load-init-time))))
-         ;; after-init-hook 自体の実行にかかった時間
+         ;; after-init-hook から起動完了 (window-setup-hook) までの時間
          (after-init-hook-time (* 1000 (float-time (time-subtract (current-time) after-init-time)))))
     (message "Boot Summary: Total %.0fms [Emacs: %.0fms, Init: %.0fms, Hooks: %.0fms]"
              (+ total-emacs-time after-init-hook-time)
              total-emacs-time
              init-load-time
              after-init-hook-time)))
-(add-hook 'after-init-hook #'my:display-boot-summary t)
+(add-hook 'window-setup-hook #'my:display-boot-summary 100)
    #+end_src
 * Package 関連: [[https://emacs-jp.github.io/packages/package-management/package-el][package.el]], [[https://github.com/conao3/leaf.el][leaf.el]]
   :PROPERTIES:
@@ -1838,7 +1843,13 @@ Emacs*useXIM: false
   (defun my:recentf-force-cleanup ()
     "除外パターンが増えた時用. recentf-list から不要なファイルのリストを除外"
     (interactive)
-    (eval-when-compile (require 'recentf nil 'noerr))
+    ;; 遅延起動しているので, 未起動なら有効化して list を読み込んでから掃除する.
+    ;; (未起動のまま recentf-save-list すると空の list で上書きしてしまう)
+    ;; なお eval-when-compile で require すると, ソースのまま読み込まれる init.el では
+    ;; 定義した時点で recentf.el が読み込まれてしまうので使わない.
+    (unless (bound-and-true-p recentf-mode)
+      (let ((inhibit-message t))
+        (recentf-mode 1)))
     (let ((count (length recentf-list)))
       (recentf-cleanup)
       (recentf-save-list)

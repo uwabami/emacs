@@ -2058,6 +2058,11 @@ t と nil じゃちょっとわかんないよね..."
   :CUSTOM_ID: org5f756509
   :END:
   buffer を眺めるのは ibuffer が好み
+
+  一覧に表示しないバッファは =ibuffer-maybe-show-predicates= に追加する
+  (正規表現か関数. 前置引数付き =C-u C-x C-b= の時は表示される).
+  既定値 =ibuffer-hidden-buffer-p= (空白で始まり, ファイルを visit していないバッファ) は残しておく.
+  なお =ibuffer-never-show-predicates= は =ibuf-ext= が読み込まれている時しか参照されないので使わない.
   #+begin_src emacs-lisp :tangle init.el
 (leaf ibuffer
   :tag "builtin"
@@ -2076,6 +2081,11 @@ t と nil じゃちょっとわかんないよね..."
       (find-file default-directory)))
   ;; -------------------------------------------------------------------------
   :init
+  ;; 表示除外リスト
+  (setq ibuffer-maybe-show-predicates
+        '(ibuffer-hidden-buffer-p   ;; 既定値
+          "\\` plstore "            ;; plstore-open が開くファイル
+          ))
   (leaf nerd-icons-ibuffer
     :ensure t
     :custom

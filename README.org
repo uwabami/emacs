@@ -1885,19 +1885,25 @@ Emacs*useXIM: false
   結局履歴を貯める設定をしている事になっている.
   ディレクトリの履歴も取れるので recentf-ext を入れておく
   #+begin_src emacs-lisp :tangle init.el
-(leaf switch-buffer-functions
-  :doc "バッファ切り替え時の hook を提供する拡張"
-  :ensure t
+(leaf *recentf-track-visited-file
+  :doc "バッファ切り替え時に recentf を更新する"
+  ;; 以前は switch-buffer-functions を使っていたが, 組み込みの hook で足りる.
+  ;; window-buffer-change-functions: ウィンドウに表示するバッファが変わった時.
+  ;; window-selection-change-functions: 別のウィンドウに移った時 (C-x o など).
+  ;; どちらも既定値 (global) の関数は FRAME を引数に, 再表示の時に呼ばれる.
   :preface
-  (defun my:recentf-track-visited-file (_prev _curr)
-    "バッファ切り替え時に、必要なら recentf を起動してリストを更新する。"
-    (when buffer-file-name
-      (unless recentf-mode
-        (let ((inhibit-message t))
-          (recentf-mode 1)))
-      (recentf-add-file buffer-file-name)))
+  (defun my:recentf-track-visited-file (frame)
+    "選択中のウィンドウのファイルを, 必要なら recentf を起動して記録する."
+    (let ((file (buffer-file-name
+                 (window-buffer (frame-selected-window frame)))))
+      (when file
+        (unless (bound-and-true-p recentf-mode)
+          (let ((inhibit-message t))
+            (recentf-mode 1)))
+        (recentf-add-file file))))
   :hook
-  (switch-buffer-functions . my:recentf-track-visited-file)
+  ((window-buffer-change-functions . my:recentf-track-visited-file)
+   (window-selection-change-functions . my:recentf-track-visited-file))
   )
 ;; ---------------------------------------------------------------------------
 (leaf recentf
@@ -6113,9 +6119,6 @@ pdflang={%l}}
   ほぼ読み込むだけの mode の設定. 設定が増えたら別途まとめる。
   #+begin_src emacs-lisp :tangle init.el
 (leaf nftables-mode :ensure t)
-(leaf fill-column-indicator
-  :ensure t
-  )
 ;;;
 ;; (leaf hideshow
 ;;   :bind (:f90-mode-map

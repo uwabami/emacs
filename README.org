@@ -289,6 +289,12 @@ distclean: clean
    :END:
    本体でやっても良いけど, ここに持ってきても良いらしい.
    #+begin_src emacs-lisp :tangle (if (boundp 'early-init-file) "early-init.el" "init.el")
+;; quickstart の設定は, early-init の後に startup.el が呼ぶ package-activate-all より
+;; 前に効いている必要があるので, with-eval-after-load の外で設定する.
+;; package-enable-at-startup は既定値 (t) のままにして, 起動時に quickstart で
+;; 全パッケージを有効にする. init.el では package-initialize を呼ばない (bootstrap を参照).
+(setq package-quickstart t
+      package-quickstart-file "~/.cache/emacs/package-quickstart.el")
 (with-eval-after-load "package"
   (setq ;; package-archive-priorities '(("gnu" . 10)
         ;;                              ("melpa" . 5)
@@ -297,10 +303,7 @@ distclean: clean
                            ("melpa"  . "https://melpa.org/packages/")
                            ("nongnu" . "https://elpa.nongnu.org/nongnu/")
                            )
-        package-enable-at-startup nil
         package-gnupghome-dir (expand-file-name ".gnupg" "~/")
-        package-quickstart t
-        package-quickstart-file "~/.cache/emacs/package-quickstart.el"
         )
   )
    #+end_src
@@ -502,12 +505,17 @@ distclean: clean
     :END:
     #+begin_src emacs-lisp :tangle init.el
 ;; ---------------------------------------------------------------------------
+;; パッケージは起動時に quickstart で有効になっている (early-init の Package初期化処理を参照).
+;; package-initialize はパッケージ情報とアーカイブ一覧 (約 3MB) を全て読み直して遅いので呼ばない.
+;; package-installed-p は quickstart で有効にしたパッケージの一覧 (package-activated-list) で判定できる.
 (eval-and-compile
-  (unless (featurep 'leaf)
-    (package-initialize)
-    (unless (package-installed-p 'leaf)
-      (package-refresh-contents)
-      (package-install 'leaf t))))
+  ;; batch (Makefile の -l early-init.el -l init.el) では user-init-file が無いので,
+  ;; startup.el の package-activate-all が走らない. その時はここで有効にする.
+  (unless (bound-and-true-p package--activated)
+    (package-activate-all))
+  (unless (package-installed-p 'leaf)
+    (package-refresh-contents)
+    (package-install 'leaf t)))
     #+end_src
 *** 初期化
     :PROPERTIES:

@@ -2,7 +2,7 @@
 #+title: Emacs の設定
 #+options: auto-id:t H:6
 #+startup: content
-#+date: 2026-12-24 23:59:49
+#+date: 2026-12-25 17:21:12
 * はじめに
   :PROPERTIES:
   :CUSTOM_ID: org66fa74cd
@@ -6627,7 +6627,10 @@ pdflang={%l}}
 (leaf keg-mode :ensure t)
 (leaf atomic-chrome
   :ensure t
-  :hook (emacs-startup-hook . atomic-chrome-start-server)
+  ;; ブラウザの GhostText から Emacs で編集するためのサーバー (port 4001).
+  :hook (emacs-startup-hook . (lambda ()
+                                (run-with-idle-timer 1.0 nil
+                                                     #'atomic-chrome-start-server)))
   :config
   (setq atomic-chrome-enable-auto-update nil)
   (setq atomic-chrome-url-major-mode-alist

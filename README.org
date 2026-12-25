@@ -2403,23 +2403,23 @@ eglot などカテゴリのあるものは nerd-icons-completion に任せる."
   :if (executable-find "cmigemo")
   :ensure t
   :defun (migemo-get-pattern . migemo)
-  :custom
-  ((completion-styles . '(orderless basic))
-   (completion-category-overrides
-    . '((file (styles orderless+migemo partial-completion))
-        (buffer (styles orderless+migemo))
-        (unicode-name (styles orderless+migemo))
-        (kill-ring (styles orderless+migemo))
-        (eglot (styles orderless))
-        (eglot-capf (styles orderless))
-        ;; consult with migemo
-        (consult-location (styles orderless+migemo)) ; consult-line
-        (consult-multi (styles orderless+migemo))    ; consult-buffer
-        ))
-   (completion-category-overrides
-    . '((eglot (styles orderless))
-        (eglot-capf (styles orderless))))
-   )
+  :init
+  ;; 既定 (literal, regexp) に initialism (ff → find-file) を加える.
+  ;; 和文の無い候補 (M-x など) でも使える.
+  (setq orderless-matching-styles
+        '(orderless-literal orderless-regexp orderless-initialism))
+  (setq completion-styles '(orderless basic)
+        completion-category-overrides
+        '((file (styles orderless+migemo partial-completion))
+          (buffer (styles orderless+migemo))
+          (unicode-name (styles orderless+migemo))
+          (kill-ring (styles orderless+migemo))
+          (eglot (styles orderless))
+          (eglot-capf (styles orderless))
+          ;; consult with migemo
+          (consult-location (styles orderless+migemo)) ; consult-line
+          (consult-multi (styles orderless+migemo))    ; consult-buffer
+          ))
   ;;  ------------------------------------------------------------------------
   :config
   (defun orderless-migemo (component)
@@ -2429,12 +2429,13 @@ eglot などカテゴリのあるものは nerd-icons-completion に任せる."
           (progn (string-match-p pattern "") pattern)
         (invalid-regexp nil))))
   (eval-when-compile (require 'orderless nil 'noerr))
+  ;; orderless+migemo: 上の orderless-matching-styles に migemo を足しただけ.
+  ;; migemo は和文の候補にしか効かないので, ファイル名やバッファ名など
+  ;; 和文が出るカテゴリだけで使う (completion-category-overrides を参照).
+  ;; この束縛は補完の度に評価されるので, orderless-matching-styles の変更にも追従する.
   (orderless-define-completion-style orderless+migemo
     (orderless-matching-styles
-     '(orderless-literal
-       orderless-regexp
-       orderless-initialism
-       orderless-migemo)))
+     (append orderless-matching-styles '(orderless-migemo))))
   )
    #+end_src
 ** =consult=: 便利コマンド集

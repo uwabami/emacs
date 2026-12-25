@@ -287,7 +287,11 @@ distclean: clean
    :PROPERTIES:
    :CUSTOM_ID: orgd896c3a2
    :END:
-   本体でやっても良いけど, ここに持ってきても良いらしい.
+   =package-quickstart= を使うので, early-init に置く.
+   Emacs は early-init の後, init.el より前に =package-activate-all= を呼ぶ.
+   quickstart の設定はその時点で効いている必要があるので,
+   =with-eval-after-load "package"= の中ではなく, 直接 =setq= する.
+   その他の package.el の設定 (=package-archives= など) は, 読み込み後で良い.
    #+begin_src emacs-lisp :tangle (if (boundp 'early-init-file) "early-init.el" "init.el")
 ;; quickstart の設定は, early-init の後に startup.el が呼ぶ package-activate-all より
 ;; 前に効いている必要があるので, with-eval-after-load の外で設定する.
@@ -472,24 +476,32 @@ distclean: clean
 ;; ---------------------------------------------------------------------------
    #+end_src
    #+begin_src emacs-lisp :tangle init.el
-;; ;;;###autoload
-;; (defun my:package-quickstart-refresh-silently ()
-;;   "Compile-Log を表示せずに package-quickstart-refresh を実行するラッパー関数"
-;;   (interactive)
-;;   (let ((byte-compile-warnings nil)      ;; 警告を生成しない
-;;         (byte-compile-verbose nil)       ;; 詳細ログを出さない
-;;         (inhibit-message t)              ;; メッセージエリアの出力も抑制
-;;         ;; *Compile-Log* バッファが表示されようとしたら「何もしない」設定にする
-;;         (display-buffer-alist
-;;          '(("\\*Compile-Log\\*" display-buffer-no-window (allow-no-window . t)))))
-;;     (with-current-buffer (get-buffer-create "*Compile-Log*")
-;;       ;; 念のためログバッファを空にしておく（以前のログが残っているとポップアップの原因になることがあるため）
-;;       (let ((inhibit-read-only t))
-;;         (erase-buffer)))
-;;     ;; 実行
-;;     (package-quickstart-refresh)))
-;; ;;
-;; (add-hook 'kill-emacs-hook #'my:package-quickstart-refresh-silently)
+;; package.el はパッケージのインストール/削除/更新の度に quickstart を作り直し,
+;; その度に byte-compile の警告で *Compile-Log* が表示される.
+;; 作り直しは idle timer で 1 回にまとめ, メッセージと警告は表示しない.
+(defvar my:package-quickstart-refresh-timer nil)
+(defun my:package-quickstart-refresh-silently ()
+  "メッセージと byte-compile の警告を表示せずに quickstart を作り直す."
+  (when (timerp my:package-quickstart-refresh-timer)
+    (cancel-timer my:package-quickstart-refresh-timer))
+  (setq my:package-quickstart-refresh-timer nil)
+  (let ((inhibit-message t)
+        (warning-minimum-level :error))
+    (package-quickstart-refresh)))
+(defun my:package-quickstart-refresh-later (orig)
+  "quickstart の作り直しを idle timer まで遅らせる."
+  (if (not package-quickstart)
+      (funcall orig)
+    (when (timerp my:package-quickstart-refresh-timer)
+      (cancel-timer my:package-quickstart-refresh-timer))
+    (setq my:package-quickstart-refresh-timer
+          (run-with-idle-timer 2 nil #'my:package-quickstart-refresh-silently))))
+(advice-add 'package--quickstart-maybe-refresh :around #'my:package-quickstart-refresh-later)
+;; 作り直す前に終了する時は, ここで作り直す.
+(add-hook 'kill-emacs-hook
+          (lambda ()
+            (when my:package-quickstart-refresh-timer
+              (my:package-quickstart-refresh-silently))))
    #+end_src
 ** [[https://github.com/conao3/leaf.el][leaf.el]]
    :PROPERTIES:

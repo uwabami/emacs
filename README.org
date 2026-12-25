@@ -2351,6 +2351,14 @@ require-matchがt(やそれに類するもの)で入力が空ではなくマッ�
 消さないと consult のバッファ内プレビューとゴースト文字が重なって表示が崩れる."
     (when (bound-and-true-p completion-preview-active-mode)
       (completion-preview-active-mode -1)))
+;;;###autoload
+  (defun my:completion-preview-bg-color-or-unspecified (color)
+    "背景色が見つからない時は nil の代わりに `unspecified' を返す.
+completion-preview はカーソル直前の文字の背景色を `completion-preview' face に
+再割り当てする (`completion-preview-adapt-background-color').
+TTY で背景色の無い文字 (バッファ末尾の改行の無い行など) では nil になり,
+(:background nil) で face 全体が効かなくなって, 候補が本文と同じ色で表示される."
+    (or color 'unspecified))
   ;; -------------------------------------------------------------------------
   (defvar my:completion-kind-icons
     '((function . (nerd-icons-codicon "nf-cod-symbol_method"    nerd-icons-blue))
@@ -2391,7 +2399,9 @@ eglot などカテゴリのあるものは nerd-icons-completion に任せる."
                                     cands)))))
           (funcall orig start end table pred)))))
   ;; -------------------------------------------------------------------------
-  :advice ((:before consult-completion-in-region
+  :advice ((:filter-return completion-preview--bg-color
+                           my:completion-preview-bg-color-or-unspecified)
+           (:before consult-completion-in-region
                     my:completion-preview-hide-before-in-region)
            (:around consult-completion-in-region
                     my:consult-completion-in-region-with-kind))
@@ -6286,6 +6296,8 @@ pdflang={%l}}
                         "#282a36"     ; GUIなら背景色, dark mode かどうか判定できる?
                       'unspecified))  ; ターミナルなら色は指定しない
           (fg-main "#e8e8e2")
+          ;; 現在行: claude CLI の入力行と同じ #303030 (256 色の 236) にする
+          (bg-hl-line bg-inactive)    ;; <- "#2f3849"
           ;; ----------------------------------------------------------------
           ;; 幾つかの色の入れ替え
           ;; -----------------------------------------------------------------
@@ -6425,10 +6437,9 @@ pdflang={%l}}
        `(org-block-end-line                               ((t :background ,bg-main :foreground ,fg-prose-block-delimiter :extend t)))
        ;; completions
        `(completions-group-title                          ((,c :inherit modus-themes-slant :foreground ,name :height 1)))
-       ;; completion-preview: インライン候補は本文と区別できる様に薄く.
-       ;; 既定は shadow (= fg-dim) で本文と見分けにくく,
-       ;; 候補が一つだけの時 (exact) は modus の match 色(青)になって目立つので, どちらも border 色に.
-       `(completion-preview                               ((t :foreground ,border)))
+       ;; completion-preview: インライン候補は本文と区別できる様に薄く (fg-dim: #989898).
+       ;; 候補が一つだけの時 (exact) は modus の match 色(青)になって目立つので, 同じ灰色に.
+       `(completion-preview                               ((t :foreground ,fg-dim)))
        `(completion-preview-exact                         ((t :inherit completion-preview-common :underline t)))
        )))
   )

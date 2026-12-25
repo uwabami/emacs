@@ -517,8 +517,6 @@ distclean: clean
 ;; ---------------------------------------------------------------------------
 (leaf leaf-keywords
   :ensure t
-  :init
-  (leaf blackout :ensure t)
   :config
   (leaf-keywords-init)
   )
@@ -3647,6 +3645,9 @@ Handles Doxygen style (!>) and ignores code blocks or separator lines."
 (leaf rail
   :preface
   (add-to-list 'my:package-update-exclude "rail")
+  ;; 起動時には読み込まず, Wanderlust が mime-setup を読み込んだ後に読み込む.
+  ;; その時点で semi-def は読み込み済みなので, rail はすぐに rail-user-agent を読み込む.
+  :after mime-setup
   :require t
   :init
   (setq rail-emulate-genjis t)

@@ -548,14 +548,16 @@ distclean: clean
 (leaf package-vc
   :doc "Extend package-vc to support post-make autoload generation"
   :tag "builtin"
-  ;; 呼び出されるまで変数が見えないので custom に移動していくことに
-  :custom `(;; 以下の advice で install 時に make が必要なパッケージを登録
-            (package-vc-allow-build-commands . nil)
-            ;; 本来は project.el の設定で行なうべきだが,
-            ;; bootstrap 時に package-vc-install が
-            ;; project 登録を呼び出すので, ここで設定しておく
-            (project-list-file . ,(expand-file-name "projects" my:d:tmp))
-            )
+  ;; 変数は package-vc / project を読み込むまで定義されないが,
+  ;; setq しておけば読み込み時にその値が使われる (どちらも :set は無い).
+  :init
+  (setq ;; 以下の advice で install 時に make が必要なパッケージを登録
+        package-vc-allow-build-commands nil
+        ;; 本来は project.el の設定で行なうべきだが,
+        ;; bootstrap 時に package-vc-install が
+        ;; project 登録を呼び出すので, ここで設定しておく
+        project-list-file (expand-file-name "projects" my:d:tmp)
+        )
   :preface
 ;;;###autoload
   (defun my:package-vc-regenerate-autoloads-after-make (pkg-spec pkg-desc)
@@ -1236,8 +1238,6 @@ Emacs.reverseVideo: true
         initial-scratch-message nil
         ;; minibuffer も静かに: これは t だと shutup できない, という罠
         inhibit-startup-echo-area-message user-login-name
-        ;; modeline に行番号は表示しない
-        line-number-mode nil
         ;; minibuffer は case insensitive
         read-file-name-completion-ignore-case t
         ;; 起動時の表示の更新を遅延させる: 0.5 → 1 秒に
@@ -1287,6 +1287,9 @@ Emacs.reverseVideo: true
         ;; 略語は静かに保存
         save-abbrevs 'silently
         )
+  ;; modeline に行番号は表示しない.
+  ;; minor mode の変数なので, setq ではなく setopt でモード自体を止める.
+  (setopt line-number-mode nil)
   :config
   ;; (defalias 'yes-or-no-p 'y-or-n-p)
   ;; → use-short-answers t で良い筈
@@ -1346,7 +1349,9 @@ Emacs.reverseVideo: true
                    my:show-paren-inhibit-p)
   ;; -------------------------------------------------------------------------
   :init
-  (setq show-paren-delay 0.1)
+  ;; show-paren-mode は起動時から有効でタイマーが既にあるので,
+  ;; setq では待ち時間が変わらない. setopt で :set を通してタイマーを作り直す.
+  (setopt show-paren-delay 0.1)
   ;; -------------------------------------------------------------------------
   :hook
   (emacs-startup-hook . show-paren-mode)
@@ -1647,7 +1652,6 @@ exclude list."
   (setq tab-bar-close-button-show      nil
         tab-bar-close-last-tab-choice  nil
         tab-bar-close-tab-select       'left
-        tab-bar-history-mode           nil
         tab-bar-new-tab-choice         "*scratch*"
         tab-bar-format                 '(tab-bar-format-tabs)
         tab-bar-tab-name-function      'my:tab-bar-tab-name-truncated
@@ -2143,18 +2147,15 @@ t と nil じゃちょっとわかんないよね..."
           ))
   (leaf nerd-icons-ibuffer
     :ensure t
-    :custom
-    ((nerd-icons-ibuffer-formats
-      .
-      `((mark modified read-only ,(if (>= emacs-major-version 26) 'locked "")
-              " " (icon 2 2)
-              " " (name 17 17 :left :elide)
-              " " (size-h 9 -1 :right)
-              " " (mode+ 16 16 :left :elide)
-              " " filename-and-process+)
-        (mark " " (name 16 -1) " " filename))
-      )
-     )
+    :init
+    (setq nerd-icons-ibuffer-formats
+          `((mark modified read-only ,(if (>= emacs-major-version 26) 'locked "")
+                  " " (icon 2 2)
+                  " " (name 17 17 :left :elide)
+                  " " (size-h 9 -1 :right)
+                  " " (mode+ 16 16 :left :elide)
+                  " " filename-and-process+)
+            (mark " " (name 16 -1) " " filename)))
     )
   :hook (ibuffer-mode-hook . nerd-icons-ibuffer-mode)
   :bind (("C-x M-b" . ibuffer)
@@ -5095,7 +5096,7 @@ MimeType=application/mbox;message/rfc822;x-scheme-handler/mailto;
         org-agenda-inhibit-startup  t
         ;;
         org-emphasis-alist
-        (cons '("+" '(:strike-through t :foreground "#999999"))
+        (cons '("+" (:strike-through t :foreground "#999999"))
               (cl-delete "+" org-emphasis-alist :key 'car :test 'equal))
         )
   )

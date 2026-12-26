@@ -2,7 +2,7 @@
 #+title: Emacs の設定
 #+options: auto-id:t H:6
 #+startup: content
-#+date: 2026-12-25 17:21:12
+#+date: 2026-12-27 05:28:31
 * はじめに
   :PROPERTIES:
   :CUSTOM_ID: org66fa74cd
@@ -14,7 +14,7 @@
   #+html: <span class="icon-github"><a href="https://github.com/uwabami/emacs/"><svg height="20" class="octicon octicon-mark-github" viewbox="0 0 16 16" version="1.1" width="20" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"></path></svg></a></span>
   #+html: </p>
 
-  ここでは私の Emacs の設定についてまとめています．
+  ここでは私の Emacs の設定についてまとめています.
 
 * 基本方針
   :PROPERTIES:
@@ -24,52 +24,45 @@
    :PROPERTIES:
    :CUSTOM_ID: org5eaa4818
    :END:
-   :[[https://en.wikipedia.org/wiki/Eating_your_own_dog_food][Eating your own dog food - Wikipedia]]
+   参考: [[https://en.wikipedia.org/wiki/Eating_your_own_dog_food][Eating your own dog food - Wikipedia]]
 
-   Emacsに関連するDebianパッケージを幾つかメンテナンスしているので,
-   可能な限りDebianパッケージを使うことにしています．
-** [[https://github.com/conao3/leaf.el][leaf.el]]でEmacs のパッケージの導入と設定を行なう
+   Emacs に関連する Debian パッケージを幾つかメンテナンスしているので,
+   可能な限り Debian パッケージを使うことにしています.
+** [[https://github.com/conao3/leaf.el][leaf.el]] で Emacs のパッケージの導入と設定を行なう
    :PROPERTIES:
    :CUSTOM_ID: orgd2ba4ef2
    :END:
-   設定には[[https://github.com/conao3/leaf.el][leaf.el]]を利用します．
-   VCS からインストールしたいパッケージは
-   [[https://github.com/conao3/leaf.el][leaf.el]] の =:vc= キーワードで =package-vc-install= を使います.
-** 設定は [[http://orgmode.org/][Org mode]] で書きたい
+   パッケージの導入と設定には [[https://github.com/conao3/leaf.el][leaf.el]] を利用します.
+   VCS からインストールしたいパッケージは,
+   leaf.el の =:vc= キーワードで =package-vc-install= を使います.
+** 設定は [[https://orgmode.org/][Org mode]] で書きたい
    :PROPERTIES:
    :CUSTOM_ID: org458d9cf4
    :END:
-   以前こんなブログ記事を書きました→ [[http://uwabami.junkhub.org/log/20111213.html#p01][Emacsの設定ファイルをorgで書く]]
+   以前, こんなブログ記事を書きました:
+   [[https://uwabami.junkhub.org/log/20111213.html#p01][Emacsの設定ファイルをorgで書く]]
 
-   というわけで, 設定は [[http://orgmode.org/worg/org-contrib/babel/intro.html][Org Babel]] で書いています.
-   本ファイル(=README.org=) から,
-   Makefile 内の以下のスクリプトで =~/init.el= を生成し, byte-compile します.
+   というわけで, 設定は [[https://orgmode.org/worg/org-contrib/babel/intro.html][Org Babel]] で書いています.
+   本ファイル (=README.org=) から,
+   以下の Makefile で =early-init.el= と =init.el= を生成します.
+   (Wanderlust の Debian パッケージがあれば =init-wl.el= も生成します.)
+   native compile が使えない場合は,
+   生成したファイルを byte-compile します.
    #+begin_src makefile-gmake :tangle no
 # -*- mode: makefile -*-
+# Emacs >= 30 を前提
 # ----------------------------------------------------------------------------
 EMACS		?= emacs
-EMACS_VER 	?= $(shell $(EMACS) --version | head -1 | cut -d ' ' -f 3)
-EARLY_INIT      ?= $(shell echo "$(EMACS_VER)" | awk '$$0 >= 27 {print "yes"}')
-NATIVE_COMP     ?= $(shell echo "$(EMACS_VER)" | awk '$$0 >= 28.1 {print "yes"}')
-TREESIT         ?= $(shell echo "$(EMACS_VER)" | awk '$$0 >= 29 {print "yes"}')
-NATIVE_COMP_DIR ?= $(shell echo "$(EMACS_VER)" | awk '$$0 >= 30 {print "yes"}')
-EL		=
-
-# ----------------------------------------------------------------------------
-# check: early-init
-ifeq ($(EARLY_INIT),yes)
-EL		+= early-init.el
+NATIVE_COMP	?= $(shell $(EMACS) -Q --batch --eval '(princ (if (native-comp-available-p) "yes" "no"))')
+EL		= early-init.el
 LOAD		?= -l early-init.el -l init.el
-else
-LOAD		?= -l init.el
-endif
 # ----------------------------------------------------------------------------
 # check: Wanderlust Debian package
 ifneq (,$(wildcard /etc/emacs/site-start.d/65wl-beta.el))
 EL		+= init-wl.el
 endif
 # ----------------------------------------------------------------------------
-# check: native compile or byte compile
+# native compile が使えなければ byte compile
 ifeq ($(NATIVE_COMP),yes)
 all: $(EL)
 else
@@ -79,43 +72,30 @@ all: $(ELC) init.elc
 	$(EMACS) $(LOAD) -batch -f batch-byte-compile $<
 endif
 # ----------------------------------------------------------------------------
-# main part
 $(EL): init.el
 init.el: README.org
 	@mkdir -p elpa
-	$(EMACS) --batch --eval \
+	$(EMACS) --no-site-file --batch --eval \
 	   "(progn \
 		  (require 'ob-tangle) \
 		  (org-babel-tangle-file \"$<\" \"$@\" \"emacs-lisp\"))"
-	@if [ x"$(TREESIT)" = x"yes" -a ! -f tree-sitter/libtree-sitter-elisp.so ] ; then \
+	@if [ ! -f tree-sitter/libtree-sitter-elisp.so ] ; then \
 		$(EMACS) --batch --eval \
 		  "(progn \
 			(setq treesit-language-source-alist \
 			  '((elisp \"https://github.com/Wilfred/tree-sitter-elisp\"))) \
 			(treesit-install-language-grammar 'elisp)))" ;\
 	fi
-	$(EMACS) $(LOAD) --batch --eval '(kill-emacs)'
+	$(EMACS) $(LOAD) --no-site-file --batch --eval '(kill-emacs)'
 # ----------------------------------------------------------------------------
 # create subdirectory symlink
-ifeq ($(NATIVE_COMP_DIR),yes)
 README.org: tree-sitter
-else
-README.org: eln-cache tree-sitter
-endif
 tree-sitter:
 	@if [ ! -d ~/.cache/emacs/tree-sitter ]; then \
-		echo ";; mkdir ~/.cache/emacs/tree-sitter"; mkdir ~/.cache/emacs/tree-sitter ;\
+		echo ";; mkdir -p ~/.cache/emacs/tree-sitter"; mkdir -p ~/.cache/emacs/tree-sitter ;\
 	fi
 	@if [ ! -L tree-sitter ]; then \
 		echo ";; ln -sf ~/.cache/emacs/tree-sitter . "; ln -sf ~/.cache/emacs/tree-sitter . ;\
-	fi
-eln-cache:
-	@mkdir -p ~/.cache/emacs
-	@if [ ! -d ~/.cache/emacs/eln-cache ]; then \
-		echo ";; mkdir ~/.cache/emacs/eln-cache"; mkdir ~/.cache/emacs/eln-cache ;\
-	fi
-	@if [ ! -L $@ ]; then \
-		echo ";; ln -sf ~/.cache/emacs/eln-cache . "; ln -sf ~/.cache/emacs/eln-cache . ;\
 	fi
 # ----------------------------------------------------------------------------
 clean:
@@ -127,54 +107,62 @@ distclean: clean
 	rm -fr tree-sitter/*
 	rm -f tree-sitter
 	rm -f ~/.cache/emacs/package-quickstart.*
+# ----------------------------------------------------------------------------
+skk-jisyo:
+	mkdir -p ~/.cache/emacs/skk-jisyo
+	wget "https://raw.githubusercontent.com/uasi/skk-emoji-jisyo/master/SKK-JISYO.emoji.utf8" \
+		-O ~/.cache/emacs/skk-jisyo/SKK-JISYO.emoji.utf8
+	wget "https://raw.githubusercontent.com/ymrl/SKK-JISYO.emoji-ja/master/SKK-JISYO.emoji-ja.utf8" \
+		-O ~/.cache/emacs/skk-jisyo/SKK-JISYO.emoji-ja.utf8
    #+end_src
 * 設定ファイルのヘッダ
   :PROPERTIES:
   :CUSTOM_ID: org990b5166
   :END:
-  出力される =init.el= 用のヘッダは以下の通り.
-  =lexsical-binding= を有効にしておきます．
+  生成する =init.el= と =early-init.el= の先頭には, 以下のヘッダを付けます.
+  どちらも =lexical-binding= を有効にしておきます.
   #+begin_src emacs-lisp :tangle init.el
 ;; -*- lexical-binding: t -*-
 ;; (require 'profiler)
 ;; (profiler-start 'cpu)
   #+end_src
-  #+begin_src emacs-lisp :tangle (when (boundp 'early-init-file) "early-init.el")
+  #+begin_src emacs-lisp :tangle early-init.el
 ;; -*- lexical-binding: t -*-
-#+end_src
-* TODO ディレクトリ構成の修正 [0/3]
+  #+end_src
+* TODO ディレクトリ構成の修正 [1/2]
   :PROPERTIES:
   :CUSTOM_ID: org60bad8a3
   :END:
-  分割した設定ファイル群やパッケージでinstallしたパッケージ
-  の置き場所は =user-emacs-directory= 以下にまとめられます.
+  設定ファイルや, package.el でインストールしたパッケージは,
+  =user-emacs-directory= 以下にまとめられます.
   +パッケージによって置き方はかなり野放図ですよねぇ.+
 
   ディレクトリ構成は以下のようにしました:
   #+begin_example
     ~/.emacs.d/
-     |-- Makefile    ←  byte-compile 用の rule
-     |-- README.org  ←  本ファイル．`org-babel-tangle' で init.el を生成
-     |-- elpa/       ←  package.el で導入したパッケージが置かれる場所
-     |-- share/      ←  (基本的に)参照するだけの資源置き場所
-         `-- tree-sitter ← ~/.cache/emacs/tree-sitter への symlink: treesit-auto のインストール先
-    ~/.cache/emacs   ←  一次ファイルの置き場所
+     |-- Makefile      ←  README.org から設定ファイルを生成する rule
+     |-- README.org    ←  本ファイル. `org-babel-tangle' で *.el を生成
+     |-- early-init.el ←  README.org から生成 (git では管理しない)
+     |-- init.el       ←  同上
+     |-- init-wl.el    ←  同上 (Wanderlust の Debian パッケージがある時のみ)
+     |-- elpa/         ←  package.el で導入したパッケージが置かれる場所
+     |-- share/        ←  (基本的に) 参照するだけの資源置き場所
+     `-- tree-sitter   ←  tree-sitter の文法のインストール先.
+                          ~/.cache/emacs/tree-sitter への symlink
+    ~/.cache/emacs/    ←  一時ファイルの置き場所
   #+end_example
-  - [ ] [[https://github.com/rsnodgrass/emacs-xdg][rsnodgrass/emacs-xdg: XDG Base Directory Specification for Emacs]] を使った方が良い?
-    - Emacs ≧ 29.4 でサポートしている模様
-    - =early-init.el= で, これ↑ 使えるかな?
-  - [ ] [[https://github.com/emacscollective/no-littering][no-littering]] あたりで整理した方が良いかなぁ.
-    - treesit のインストール先がハードコードされている. これを変えたい
-  - [ ] ~/.emacs.d/eln-cache を変更できないか? ← 少なくとも Emacs ≧ 29.1 ではできた.
-    #+begin_src emacs-lisp :tangle no
-(startup-redirect-eln-cache
- (expand-file-name "~/.local/share/emacs/eln-cache/"))
-    #+end_src
-    で OK.
+  - [ ] treesit のインストール先 (~/.emacs.d/tree-sitter) は,
+    ハードコードされていて変えられない.
+    =treesit-extra-load-path= は探す場所を追加するだけで,
+    =treesit-install-language-grammar= も,
+    引数を省くと ~/.emacs.d/tree-sitter に入れる.
+    なので, 今は ~/.cache/emacs/tree-sitter への symlink にしている.
+  - [X] ~/.emacs.d/eln-cache を変更できないか?
+    - Emacs ≧ 29.1 では =startup-redirect-eln-cache= で変更できる.
+      ([[#orgc5c74cbf][Native Compile の設定]] を参照)
 
-  上記ディレクトリ構成を設定ファイルで使用するために
-  ディレクトリ配置を宣言しておきます.
-  ついでに, =share/elisp= 以下のディレクトリを load-path に追加しておきます.
+  上記のディレクトリ構成を設定ファイルで使うために,
+  ディレクトリの配置を宣言しておきます.
   #+begin_src emacs-lisp :tangle init.el
 (eval-and-compile
   (when load-file-name
@@ -191,7 +179,7 @@ distclean: clean
 ;;       (add-to-list 'load-path default-directory)
 ;;       (normal-top-level-add-subdirs-to-load-path))))
   #+end_src
-* 後方互換性のためのアレコレ.
+* 後方互換性のためのアレコレ
   :PROPERTIES:
   :CUSTOM_ID: org26bc8cf3
   :END:
@@ -199,17 +187,17 @@ distclean: clean
    :PROPERTIES:
    :CUSTOM_ID: org87c9febb
    :END:
-   幾つかの関数で =Common-Lisp= 的挙動が期待されているので,
-   =cl-lib= を読み込んでおきます．
+   幾つかの関数で Common Lisp 的な挙動を期待しているので,
+   =cl-lib= を読み込んでおきます.
    #+begin_src emacs-lisp :tangle init.el
 (eval-when-compile
   (require 'cl-lib nil t))
    #+end_src
-   また, Emacs ≧ 27 は cl が読み込まれていると
-   `Package cl is deprecated' が表示されるので, これを止めておきます.
-   他にも幾つかの警告を無効化しておきます.
-   特に, 意図的に =setq= を優先して使っているので,
-   debug 時以外は =free-vars= と =unresolved= も無効化しておかないと騒々しいですよね.
+   また, byte-compile (native compile) 時の警告を幾つか無効化しておきます.
+   - =cl-functions=: 古い =cl= パッケージの関数の呼び出し
+   - =free-vars=, =unresolved=: 意図的に =setq= を優先して使っているので,
+     debug 時以外は無効化しておかないと騒々しい.
+   - =docstrings=: docstring の書式
    #+begin_src emacs-lisp :tangle init.el
 (eval-and-compile
   (setq byte-compile-warnings '(not cl-functions free-vars docstrings unresolved))
@@ -221,13 +209,15 @@ distclean: clean
   :END:
   この辺は [[https://emacs-jp.github.io/tips/startup-optimization][Emacs の起動時間を"詰める"]] を参考に.
 
-  =early-intt.el= は
+  =early-init.el= は
   Emacs ≧ 27 からの機能なので
   org-tangle から init.el を生成する際には
 
   =#+begin_src emacs-lisp :tangle (if (boundp 'early-init-file) "early-init.el" "init.el")=
 
   としておく.
+  最近は Emacs ≧ 30 を前提にしたので,
+  今はこの分岐は外して =early-init.el= に直接 tangle している.
 
   他にも設定しておいた方が良い事はあるかな?
 ** GC の設定
@@ -238,22 +228,18 @@ distclean: clean
 
    メモリ喰いな拡張を入れている場合には,
    安易に =gc-cons-threshold= を上げるのは考えものである.
-   「gc が走る→大きな領域を掃除するのでその間 emacs が止まる」
+   「GC が走る → 大きな領域を掃除するので, その間 Emacs が止まる」
    という事を頻繁に経験することになるだろう.
-
-   とはいえ, デフォルト値のままだと
-   起動時に結構 garbage-collect が走って遅くなるので,
-   起動時には =most-positive-fixnum= にしておいて,
-   起動後に default に戻すようにしてみた.
-   =emacs-startup-hook= の中で戻すと, 起動中に溜まったゴミをその場で回収するので
-   起動時間が伸びる (計測で 58ms). そこで, 起動後に入力が途切れた時 (idle timer) に戻す.
-   閾値の変更と GC (=garbage-collection-messages= は nil) はメッセージを出さないので,
-   echo area の Boot Summary は消えない.
-*** TODO 起動時の GC threshold の最大化, 起動後に元に戻す様にする [0/1]
+*** 起動時の GC threshold の最大化, 起動後に元に戻す様にする
     :PROPERTIES:
     :CUSTOM_ID: org3977c5ee
     :END:
-    #+begin_src emacs-lisp :tangle (if (boundp 'early-init-file) "early-init.el" "init.el")
+    とはいえ, =gc-cons-threshold= がデフォルト値のままだと,
+    起動時から頻繁に garbage-collect が走って遅くなる.
+
+    起動時には =most-positive-fixnum= にしておいて,
+    起動後, 入力が途切れた時 (idle timer) に既定値に戻すことに.
+    #+begin_src emacs-lisp :tangle early-init.el
 (setq gc-cons-threshold most-positive-fixnum
       garbage-collection-messages nil)
 (add-hook 'emacs-startup-hook
@@ -269,34 +255,31 @@ distclean: clean
     #+begin_src emacs-lisp :tangle init.el
 (setq gc-cons-threshold most-positive-fixnum)
     #+end_src
-*** 起動後に GC Threshold を既定値に戻す
+*** GC threshold を既定値に
     :PROPERTIES:
     :CUSTOM_ID: org9584246f
     :END:
     以前は =gcmh= を利用していたけれど...
     - @see [[https://emacsconf.org/2023/talks/gc/][EmacsConf - 2023 - talks - emacs-gc-stats: Does garbage collection actually slow down Emacs?]]
-    上記プレゼンでの推奨値に設定するのと,
-    =idle-timer= で入力が無い時に GC を走らせることにする.
+    上記のプレゼンを参考に, 既定値に戻した上で,
+    入力が無い時 (idle timer) に GC を走らせることにする.
     #+begin_src emacs-lisp :tangle init.el
-;; Run GC every 60 seconds if emacs is idle.
 (run-with-idle-timer 60.0 t #'garbage-collect)
     #+end_src
     …どうだろう? そんなに重い処理をするわけじゃないし,
     初期値のままで, 小まめに gc 走らせた方が体感は速かったりしないかなぁ….
-** Package初期化処理
+** Package 初期化処理
    :PROPERTIES:
    :CUSTOM_ID: orgd896c3a2
    :END:
-   =package-quickstart= を使うので, early-init に置く.
-   Emacs は early-init の後, init.el より前に =package-activate-all= を呼ぶ.
-   quickstart の設定はその時点で効いている必要があるので,
-   =with-eval-after-load "package"= の中ではなく, 直接 =setq= する.
-   その他の package.el の設定 (=package-archives= など) は, 読み込み後で良い.
-   #+begin_src emacs-lisp :tangle (if (boundp 'early-init-file) "early-init.el" "init.el")
-;; quickstart の設定は, early-init の後に startup.el が呼ぶ package-activate-all より
-;; 前に効いている必要があるので, with-eval-after-load の外で設定する.
-;; package-enable-at-startup は既定値 (t) のままにして, 起動時に quickstart で
-;; 全パッケージを有効にする. init.el では package-initialize を呼ばない (bootstrap を参照).
+   =package-quickstart= を使うので, =early-init.el= に置く.
+
+   =early-init.el= の後に,
+   =startup.el= から =package-activate-all= が呼ばれるので,
+   ここで quickstart の設定をしておけば良い.
+   - なお, =with-eval-after-load "package"= の中に書くと,
+     =startup.el= からの呼び出しに間に合わないので注意.
+   #+begin_src emacs-lisp :tangle early-init.el
 (setq package-quickstart t
       package-quickstart-file "~/.cache/emacs/package-quickstart.el")
 (with-eval-after-load "package"
@@ -315,15 +298,15 @@ distclean: clean
    :PROPERTIES:
    :CUSTOM_ID: orgc5c74cbf
    :END:
-   Native Compile に関連する設定(Emacs ≧ 29).
+   Native Compile に関連する設定 (Emacs ≧ 29).
    保存先の移動などなど.
    #+begin_src emacs-lisp :tangle (if (boundp 'native-comp-eln-load-path) "early-init.el" "no")
 (startup-redirect-eln-cache
  (expand-file-name "~/.cache/emacs/eln-cache/"))
    #+end_src
-   どうにも org-element-* は native compile すると挙動不振だったので外している.
-
-   *MEMO* これは =early-init.el= じゃ駄目っぽい.
+   以下は =early-init.el= じゃ駄目っぽい.
+   どうにも org-element-* は native compile すると挙動不審だったので,
+   =native-comp-jit-compilation-deny-list= で外している.
    #+begin_src emacs-lisp :tangle init.el
 (setq native-comp-async-jobs-number 8
       native-comp-jit-compilation-deny-list '("\\(.*org-element.*\\|.*-loaddefs\\|.*-autoloads\\)\\.\\(el\\.gz\\|el\\)"))
@@ -332,25 +315,25 @@ distclean: clean
    :PROPERTIES:
    :CUSTOM_ID: orgb6dd6727
    :END:
-   これだけで 0.2秒縮まった. これは知見である.
+   これだけで 0.2 秒縮まった. これは知見である.
 
-   起動時には一旦空にしておいて,
-   起動後に(諸々読み込まれて)更新された =file-name-handler= と合わせて復元する.
+   起動時には一旦空にしておいて, 起動後に(諸々読み込まれて) 更新された
+   =file-name-handler-alist= と合わせて復元する.
 *** Magic File Name を無効化
     :PROPERTIES:
     :CUSTOM_ID: org812e4b3a
     :END:
-    #+begin_src emacs-lisp :tangle (if (boundp 'early-init-file) "early-init.el" "init.el")
+    #+begin_src emacs-lisp :tangle early-init.el
 (defvar my:saved-file-name-handler-alist file-name-handler-alist)
 (setq file-name-handler-alist nil)
     #+end_src
 *** 起動後の Magic File Name の復元
     :PROPERTIES:
-     :CUSTOM_ID: org42900264
-      :END:
-    起動後に =emacs-startup-hook= にて,
-    パッケージの読み込みで追加された値と save しておいた値を合わせて復元
-     #+begin_src emacs-lisp :tangle init.el
+    :CUSTOM_ID: org42900264
+    :END:
+    =emacs-startup-hook= で,
+    パッケージの読み込みで追加された値と, 保存しておいた値を合わせて復元する.
+    #+begin_src emacs-lisp :tangle init.el
 (add-hook 'emacs-startup-hook
           (lambda ()
             (dolist (handler my:saved-file-name-handler-alist)
@@ -360,8 +343,8 @@ distclean: clean
    :PROPERTIES:
    :CUSTOM_ID: orgcb2bfa7b
    :END:
-   見た目: tabbar, toolbar, menubar などの非表示, beep の無効化など
-   #+begin_src emacs-lisp :tangle (if (boundp 'early-init-file) "early-init.el" "init.el")
+   見た目: menubar, toolbar, scroll bar などの非表示, beep の無効化など.
+   #+begin_src emacs-lisp :tangle early-init.el
 (setq inhibit-x-resources t)
 (advice-add 'x-apply-session-resources :override 'ignore)
 (setq inhibit-compacting-font-caches t)
@@ -377,15 +360,15 @@ distclean: clean
 (setq use-file-dialog nil)
 (setq use-short-answers t)
    #+end_src
-   スタートアップメッセージの抑制
-   昔設定していたアレコレは以下の様にマトめられていた
+   スタートアップメッセージを抑制する.
+   昔設定していたアレコレは, 以下の様にまとめられていた.
    - alias: =inhibit-splash-screen= → =inhibit-startup-screen=
    - alias: =inhibit-startup-message= → =inhibit-startup-screen=
-   #+begin_src emacs-lisp :tangle (if (boundp 'early-init-file) "early-init.el" "init.el")
+   #+begin_src emacs-lisp :tangle early-init.el
 (setq inhibit-startup-screen t)
    #+end_src
-   起動時の自動生成ファイルを無効化
-   #+begin_src emacs-lisp :tangle (if (boundp 'early-init-file) "early-init.el" "init.el")
+   自動生成されるファイル (バックアップ, ロック, 自動保存) を無効化する.
+   #+begin_src emacs-lisp :tangle early-init.el
 ;; バックアップファイル(foo.txt~など)は生成しない
 (setq make-backup-files nil)
 ;; 排他制御ロックファイル(.#foo.txtなど)は生成しない
@@ -395,10 +378,19 @@ distclean: clean
    #+end_src
    以下はここで設定するのが良いのかいまいちわかっていないあれこれ.
 
-   *MEMO* 以前は =(setq site-run-file nil)= もここで設定していたが,
-   Emacs ≧ 31 では site-start.el が =early-init.el= より *前* に読み込まれるため無意味になった.
-   (Debian の =/etc/emacs/site-start.d= はそのまま読み込まれる)
-   #+begin_src emacs-lisp :tangle (if (boundp 'early-init-file) "early-init.el" "init.el")
+   Emacs ≧ 31 では,
+   =site-start.el= が =early-init.el= より *前* に読み込まれるため,
+   ここで =site-run-file= を =nil= にしても効かない.
+   site-start.el を読み込みたくない場合は,
+   起動時に =--no-site-file= を指定する.
+   #+begin_src emacs-lisp :tangle (if (<= emacs-major-version 30) "early-init.el" "no")
+(setq site-run-file nil)
+   #+end_src
+   ...というか, この変数を利用せずに,
+   常に =--no-site-file= しておいた方が良いかねぇ...
+
+   その他, 起動の高速化に寄与した設定など.
+   #+begin_src emacs-lisp :tangle early-init.el
 (setq-default vc-handled-backends '(Git))
 (setq vc-follow-symlinks t)
 (setq history-delete-duplicates t)
@@ -411,12 +403,16 @@ distclean: clean
    :PROPERTIES:
    :CUSTOM_ID: org0242b000
    :END:
-   [[https://zenn.dev/takeokunn/articles/56010618502ccc][Emacsを世界最速級で起動する方法]] より
+   [[https://zenn.dev/takeokunn/articles/56010618502ccc][Emacsを世界最速級で起動する方法]] より,
+   起動時にエコーエリアに Boot Summary を表示している.
 
-   以前は =after-init-hook= で表示していたが, TTY では =after-init-hook= の *後* に
-   端末の初期化 (=tty-run-terminal-initialization=) が走ってエコーエリアが消されてしまう.
-   起動処理が全て終わった =window-setup-hook= の最後で表示する.
-   (Hooks は after-init-hook から起動完了までの時間: 端末の初期化と =emacs-startup-hook= を含む)
+   TTY では =after-init-hook= の *後* に,
+   端末の初期化 (=tty-run-terminal-initialization=) が走って,
+   エコーエリアが消されてしまう.
+   よって, =after-init-hook= ではなく,
+   起動処理が全て終わった =window-setup-hook= の最後で実行する様に修正.
+   合わせて,
+   after-init-hook から起動完了までの時間も =Hooks= として表示する様にした.
    #+begin_src emacs-lisp :tangle init.el
 ;;;###autoload
 (defun my:inhibit-startup-echo-area-message-advice ()
@@ -452,8 +448,10 @@ distclean: clean
    :PROPERTIES:
    :CUSTOM_ID: org61dc7202
    :END:
-   Debian パッケージ由来の =external= をアップグレード対象から外すために
+   Debian パッケージで導入したもの (状態が =external= のパッケージ) を,
+   アップグレード対象から外すために,
    =package-menu--find-upgrades= を advice しておく.
+   外すパッケージは, 各設定で =my:package-update-exclude= に加える.
    - [ ] なんかの変数でなんとかならんのか?
    元ネタ: [[https://emacs.stackexchange.com/questions/9331/mark-package-to-never-be-considered-for-upgrade][Mark package to never be considered for upgrade - Emacs Stack Exchange]]
    #+begin_src emacs-lisp :tangle init.el
@@ -475,11 +473,13 @@ distclean: clean
 (advice-add 'package-menu--find-upgrades :around #'my:package-menu--remove-excluded-packages)
 ;; ---------------------------------------------------------------------------
    #+end_src
+   =package.el= はパッケージのインストール/削除/更新の度に quickstart を作り直し,
+   その度に byte-compile の警告で =*Compile-Log*= が表示される.
+   ちょっと鬱陶しいので,
+   作り直しは idle timer で 1 回にまとめ, メッセージと警告は表示しない様に.
    #+begin_src emacs-lisp :tangle init.el
-;; package.el はパッケージのインストール/削除/更新の度に quickstart を作り直し,
-;; その度に byte-compile の警告で *Compile-Log* が表示される.
-;; 作り直しは idle timer で 1 回にまとめ, メッセージと警告は表示しない.
 (defvar my:package-quickstart-refresh-timer nil)
+;; ---------------------------------------------------------------------------
 (defun my:package-quickstart-refresh-silently ()
   "メッセージと byte-compile の警告を表示せずに quickstart を作り直す."
   (when (timerp my:package-quickstart-refresh-timer)
@@ -488,6 +488,7 @@ distclean: clean
   (let ((inhibit-message t)
         (warning-minimum-level :error))
     (package-quickstart-refresh)))
+;; ---------------------------------------------------------------------------
 (defun my:package-quickstart-refresh-later (orig)
   "quickstart の作り直しを idle timer まで遅らせる."
   (if (not package-quickstart)
@@ -496,8 +497,9 @@ distclean: clean
       (cancel-timer my:package-quickstart-refresh-timer))
     (setq my:package-quickstart-refresh-timer
           (run-with-idle-timer 2 nil #'my:package-quickstart-refresh-silently))))
+;; ---------------------------------------------------------------------------
 (advice-add 'package--quickstart-maybe-refresh :around #'my:package-quickstart-refresh-later)
-;; 作り直す前に終了する時は, ここで作り直す.
+;; ---------------------------------------------------------------------------
 (add-hook 'kill-emacs-hook
           (lambda ()
             (when my:package-quickstart-refresh-timer
@@ -507,24 +509,23 @@ distclean: clean
    :PROPERTIES:
    :CUSTOM_ID: orgc2ededbf
    :END:
-   個々のパッケージの設定には[[https://github.com/conao3/leaf.el][leaf.el]]を利用します.
-   以前は el-get も利用していましたが, =:vc= キーワードで =package-vc-install= を呼び出せるので, こっちを使うようになりました.
-   - =package-vc-install= でインストールした諸々って, package-upgrade 後に delete 対象になる?
+   個々のパッケージの設定には [[https://github.com/conao3/leaf.el][leaf.el]] を利用します.
+   以前は el-get も利用していましたが,
+   =:vc= キーワードで =package-vc-install= を呼び出せるので,
+   こっちを使うようになりました.
+   - =package-vc-install= でインストールした諸々って,
+     package-upgrade 後に delete 対象になる?
      - DONE: send PR: [[https://github.com/conao3/leaf.el/pull/552][leaf-handler-vc: Add package to package-selected-packages by uwabami · Pull Request #552 · conao3/leaf.el]]
 *** bootstrap
     :PROPERTIES:
     :CUSTOM_ID: org395875cd
     :END:
     #+begin_src emacs-lisp :tangle init.el
-;; ---------------------------------------------------------------------------
-;; パッケージは起動時に quickstart で有効になっている (early-init の Package初期化処理を参照).
-;; package-initialize はパッケージ情報とアーカイブ一覧 (約 3MB) を全て読み直して遅いので呼ばない.
-;; package-installed-p は quickstart で有効にしたパッケージの一覧 (package-activated-list) で判定できる.
 (eval-and-compile
-  ;; batch (Makefile の -l early-init.el -l init.el) では user-init-file が無いので,
-  ;; startup.el の package-activate-all が走らない. その時はここで有効にする.
+  ;; batch (Makefile) では startup.el が呼ばないので, ここで呼ぶ -------------
   (unless (bound-and-true-p package--activated)
     (package-activate-all))
+  ;; leaf が無ければ (初回) インストールする ---------------------------------
   (unless (package-installed-p 'leaf)
     (package-refresh-contents)
     (package-install 'leaf t)))
@@ -540,24 +541,25 @@ distclean: clean
   :config
   (leaf-keywords-init)
   )
-(leaf leaf-convert :ensure t)
     #+end_src
 ** OBSOLETE =package-vc-install= の調整
    :PROPERTIES:
    :CUSTOM_ID: org9c1823a4
    :END:
    (2026-03-07)
-   =vc= キーワードでのインストール時に =make= などでビルドする必要のあるパッケージを使わなくなったので,
+   =vc= キーワードでのインストール時に,
+   =make= などでビルドする必要のあるパッケージを使わなくなったので,
    以下の調整は obsolete です.
 
    package-vc-install を直接叩く事は無くて,
    leaf の =:vc= キーワードでインストールします.
-   ただ, package-vc-install はリポジトリに既に .el が存在すること前提としていて
+   ただ, package-vc-install は,
+   リポジトリに既に .el が存在することを前提としていて,
    make によって .el が生成される場合にはちょっと不便だったりします.
    よって, これを解決する =:advice= で追加しておきます.
 
-   make を叩く必要があるパッケージは
-   個別に =:preface= キーワードで
+   make を叩く必要があるパッケージは,
+   個別に =:preface= キーワードで,
    #+begin_src emacs-lisp :tangle no
 (add-to-list 'package-vc-allow-build-commands 'hogehero)
    #+end_src
@@ -566,8 +568,6 @@ distclean: clean
 (leaf package-vc
   :doc "Extend package-vc to support post-make autoload generation"
   :tag "builtin"
-  ;; 変数は package-vc / project を読み込むまで定義されないが,
-  ;; setq しておけば読み込み時にその値が使われる (どちらも :set は無い).
   :init
   (setq ;; 以下の advice で install 時に make が必要なパッケージを登録
         package-vc-allow-build-commands nil
@@ -576,7 +576,9 @@ distclean: clean
         ;; project 登録を呼び出すので, ここで設定しておく
         project-list-file (expand-file-name "projects" my:d:tmp)
         )
+  ;; -------------------------------------------------------------------------
   :preface
+  ;; -------------------------------------------------------------------------
 ;;;###autoload
   (defun my:package-vc-regenerate-autoloads-after-make (pkg-spec pkg-desc)
     "Regenerate autoloads after `package-vc--make' if new .el files were generated."
@@ -587,6 +589,7 @@ distclean: clean
       (when (file-directory-p lisp-path)
         (message "Regenerating autoloads for %s in %s..." name lisp-path)
         (package-generate-autoloads name lisp-path))))
+  ;; -------------------------------------------------------------------------
 ;;;###autoload
   (defun my:package-vc-register-as-selected (pkg &rest _)
     "Add PKG to `package-selected-packages' and save it to `custom-file'."
@@ -597,6 +600,7 @@ distclean: clean
            'package-selected-packages
            (add-to-list 'package-selected-packages pkg-name))
           (message "package-vc: Registered %s as a selected package." pkg-name)))))
+  ;; -------------------------------------------------------------------------
   :advice
   ((:after package-vc--make
            my:package-vc-regenerate-autoloads-after-make)
@@ -609,7 +613,7 @@ distclean: clean
   :CUSTOM_ID: org34ff2306
   :END:
   自分のためのツールなど.
-** OS判定用の定数
+** OS 判定用の定数
    :PROPERTIES:
    :CUSTOM_ID: org1eb544d6
    :END:
@@ -624,11 +628,11 @@ distclean: clean
    :PROPERTIES:
    :CUSTOM_ID: org452a76a8
    :END:
-   zsh prompt風味．
+   zsh の prompt 風味.
    #+begin_src emacs-lisp :tangle init.el
 ;;;###autoload
 (defun my:shorten-file-path (fpath max-length)
-  "Show up to `max-length' characters of a directory name `fpath' like zsh"
+  "Show up to MAX-LENGTH characters of the directory name FPATH, like zsh."
   (let* ((path (reverse (split-string (abbreviate-file-name fpath) "/")))
          (output "")
          (top (mapconcat 'identity (reverse (last path 3)) "/"))
@@ -649,17 +653,18 @@ distclean: clean
    :PROPERTIES:
    :CUSTOM_ID: org5b521483
    :END:
-   ゴミが残らないし, 地味に便利．
+   ゴミが残らないし, 地味に便利.
    #+begin_src emacs-lisp :tangle init.el
 ;;;###autoload
 (defun my:delete-file-if-no-contents ()
+  "保存した結果, 中身が空になったファイルを削除する."
   (when (and (buffer-file-name (current-buffer))
              (= (point-min) (point-max)))
     (delete-file
      (buffer-file-name (current-buffer)))))
 (add-hook 'after-save-hook 'my:delete-file-if-no-contents)
    #+end_src
-** scratch を殺さない. 消したら再生成
+** =*scratch*= を殺さない. 消したら再生成
    :PROPERTIES:
    :CUSTOM_ID: orge279b0e0
    :END:
@@ -668,7 +673,7 @@ distclean: clean
 ;; -------------------------------------------------------------------
 ;;;###autoload
 (defun my:make-scratch (&optional arg)
-  " *scratch* を作成して buffer-list に放り込む."
+  "*scratch* を作成して buffer-list に放り込む."
   (interactive)
   (progn
     (set-buffer (get-buffer-create "*scratch*"))
@@ -685,7 +690,7 @@ distclean: clean
 ;; -------------------------------------------------------------------
 ;;;###autoload
 (defun my:buffer-name-list ()
-  "buffer 一覧の取得"
+  "buffer 名の一覧を返す."
   (mapcar (function buffer-name) (buffer-list)))
 ;; -------------------------------------------------------------------
 (add-hook 'kill-buffer-query-functions
@@ -704,7 +709,7 @@ distclean: clean
    :END:
    詳細は
    [[https://superuser.com/questions/83166/using-c-m-to-do-a-query-replace-regexp-in-emacs-running-in-mac-terminal][Using C-M-% to do a query-replace-regexp in Emacs running in Mac terminal]]
-   を参照のこと. terminal では =C-%= (つまり =Control-Shift-5= )が入力できない, という話.
+   を参照のこと. terminal では =C-%= (つまり =Control-Shift-5=) が入力できない, という話.
 
    代わりに =C-x @= を =C-M-= に解釈させるように設定しておく.
    #+begin_src emacs-lisp :tangle init.el
@@ -712,6 +717,7 @@ distclean: clean
 ;;;###autoload
 ; cargo cult adaptation of event-apply-control-modifier
 (defun my:event-apply-control-meta-modifiers (ignore-prompt)
+  "次に入力するキーに C-M- を付ける (C-x @ 用)."
   (ignore ignore-prompt)
   (vector
    (event-apply-modifier (event-apply-modifier (read-event)
@@ -724,26 +730,27 @@ distclean: clean
    :PROPERTIES:
    :CUSTOM_ID: org92585125
    :END:
-   わりと良く使う. 地味に便利
-   #+BEGIN_SRC emacs-lisp
+   わりと良く使う. 地味に便利.
+   #+begin_src emacs-lisp :tangle init.el
 ;; -------------------------------------------------------------------
 ;;;###autoload
 (defun my:describe-face-at-point ()
+  "カーソル位置の face を echo area に表示する."
   (interactive)
   (message "%s" (get-text-property (point) 'face)))
-   #+END_SRC
-** 行末からfill-columnの値まで線を引く
+   #+end_src
+** 行末から =fill-column= の値まで線を引く
    :PROPERTIES:
    :CUSTOM_ID: org31cde696
    :END:
-   地味に便利
+   地味に便利.
    #+begin_src emacs-lisp :tangle init.el
 ;; ---------------------------------------------------------------------------
 ;;;###autoload
 (defun my:fill-line-with-char (&optional char)
   "行末から fill-column まで文字 (デフォルトは -) で埋めるコマンド.
 行末が空白でない場合は, 自動的にスペースを 1 つ挿入してから線を引く.
-C-u を付けて実行すると, 埋める文字を指定可能(例: = や * など). "
+C-u を付けて実行すると, 埋める文字を指定可能 (例: = や * など)."
   (interactive "P")
   (let ((target-char (if char
                          (read-char "Fill character: ")
@@ -752,18 +759,18 @@ C-u を付けて実行すると, 埋める文字を指定可能(例: = や * な
       (end-of-line)
       ;; 行末から遡って target-char が連続している範囲をスキップ
       (skip-chars-backward (char-to-string target-char))
-      ;; その範囲（古い線）を削除
+      ;; その範囲 (古い線) を削除
       (delete-region (point) (line-end-position))
       (let ((current (current-column))
             (limit fill-column))
-        ;; 既に fill-column を超えている、または到達している場合は何もしない
+        ;; 既に fill-column を超えている, または到達している場合は何もしない
         (when (< current limit)
-          ;; 行末が空白でなく、かつ行頭でもない場合はスペースを1つ入れる
+          ;; 行末が空白でなく, かつ行頭でもない場合はスペースを 1 つ入れる
           ;;    (例: "!" → "! " にしてから線を引くため)
           (unless (or (bolp) (memq (char-before) '(?\s ?\t)))
             (insert " ")
             (setq current (1+ current)))
-          ;; 3. 残りの幅を計算して文字を挿入
+          ;; 残りの幅を計算して文字を挿入
           (let ((len (- limit current)))
             (when (> len 0)
               (insert-char target-char len))))))))
@@ -776,12 +783,13 @@ C-u を付けて実行すると, 埋める文字を指定可能(例: = や * な
    :PROPERTIES:
    :CUSTOM_ID: org8d3f0b6e
    :END:
-   zsh の =cde= から =emacsclient -e "(my:current-working-directory)"= で呼び出して,
+   zsh の =cde= から,
+   =emacsclient -e "(my:current-working-directory)"= で呼び出して,
    Emacs で表示中のバッファのディレクトリへ移動する.
    - [[https://masutaka.net/chalow/2011-09-28-1.html][ターミナルの zsh と Emacs を風のように駆け抜ける！]]
    以前は =current-frame-configuration= の先頭のフレームを見ていたが,
-   Emacs ≧ 31 では TTY でも(場合によっては) child frame が作られて
-   それを拾ってしまうので, 選択中のフレーム (child frame なら親フレーム) を見る様にした.
+   Emacs ≧ 31 では TTY でも (場合によっては) child frame が作られて,
+   それを拾ってしまうので, 選択中のフレームを見る様にした.
    #+begin_src emacs-lisp :tangle init.el
 ;;;###autoload
 (defun my:current-working-directory ()
@@ -793,25 +801,27 @@ C-u を付けて実行すると, 埋める文字を指定可能(例: = や * な
    :PROPERTIES:
    :CUSTOM_ID: org2af0ed6d
    :END:
-    native compile: 気になった時に動かしています.
-    #+begin_src emacs-lisp :tangle init.el
+   native compile: 気になった時に動かしています.
+   #+begin_src emacs-lisp :tangle init.el
 ;;;###autoload
 (defun my:native-compile-async-all ()
+  "init.el, early-init.el と elpa 以下を非同期に native compile する."
   (interactive)
   (setq-local native-comp-async-jobs-number 8)
   (native-compile-async "~/.emacs.d/init.el")
   (native-compile-async "~/.emacs.d/early-init.el")
   ;; (native-compile-async "~/.emacs.d/share/elisp/" 'recursively)
   (native-compile-async "~/.emacs.d/elpa" 'recursively))
-    #+end_src
-    - [ ] batch で Makefile から叩けないかなぁ.
-* =exec-path-from-shell=: GUI起動時の環境変数の読み込み
+   #+end_src
+   - [ ] batch で Makefile から叩けないかなぁ.
+* =exec-path-from-shell=: GUI 起動時の環境変数の読み込み
   :PROPERTIES:
   :CUSTOM_ID: org9abae8f2
   :END:
-  ターミナルでEmacsを起動する場合は不要だけれど,
-  GUI でスタートアップした際に
-  shell(zsh)で設定した =PATH= などの環境変数がEmacsに渡らない場合があるので,
+  ターミナルで Emacs を起動する場合は不要だけれど,
+  GUI でスタートアップした際に,
+  shell (zsh) で設定した =PATH= などの環境変数が,
+  Emacs に渡らない場合があるので,
   [[https://github.com/purcell/exec-path-from-shell][purcell/exec-path-from-shell]] を使います.
 
   今の所
@@ -825,7 +835,7 @@ C-u を付けて実行すると, 埋める文字を指定可能(例: = や * な
   - =SKKSERVER=
   - =TEXMFHOME=
   - =WSL_DISTRO_NAME=
-  を読み込んでいます(ちょっと多い...😅).
+  を読み込んでいます (ちょっと多い...😅).
   #+begin_src emacs-lisp :tangle init.el
 (leaf-safe-push 'exec-path-from-shell package-selected-packages)
 (leaf exec-path-from-shell
@@ -847,17 +857,17 @@ C-u を付けて実行すると, 埋める文字を指定可能(例: = や * な
   (exec-path-from-shell-initialize)
   )
 (defconst my:d:password-store
-  (if (getenv "PASSWORD_STORE_DIR")
-      (expand-file-name (concat "Emacs/" (system-name))
-                        (getenv "PASSWORD_STORE_DIR"))
-    nil))
+  (let ((dir (and (getenv "PASSWORD_STORE_DIR")
+                  (expand-file-name (concat "Emacs/" (system-name))
+                                    (getenv "PASSWORD_STORE_DIR")))))
+    (and dir (file-directory-p dir) dir)))
   #+end_src
-* 言語の設定(含, フォント設定などなど)
+* 言語の設定 (含, フォント設定などなど)
   :PROPERTIES:
   :CUSTOM_ID: orgadf8c6bf
   :END:
-  最近のEmacsはlocaleから文字コードを自動判別するらしいので,
-  以前良く設定していた以下は不要らしいですね(ホントかな...?)。
+  最近の Emacs は locale から文字コードを自動判別するらしいので,
+  以前良く設定していた以下は不要らしいですね (ホントかな...?).
   #+begin_src emacs-lisp :tangle no
 (set-language-environment "Japanese")
 (prefer-coding-system 'utf-8)
@@ -870,11 +880,11 @@ C-u を付けて実行すると, 埋める文字を指定可能(例: = や * な
    :PROPERTIES:
    :CUSTOM_ID: org58d8e6f8
    :END:
-   Emacs23 から内部が Unicode ベースになっています。
+   Emacs 23 から, 内部が Unicode ベースになっています.
 
-   しかし文字コードの変換はGNU libcのiconvをベースにしているため,
-   機種依存文字を含む文字コードの変換をうまく行なえません。
-   そこで言語設定前に =cp5022x.el= をインストールすることにしています。
+   しかし, Emacs 標準の =iso-2022-jp= などでは,
+   機種依存文字 (丸数字など) を含む文字列をうまく変換できません.
+   そこで, 言語設定の前に =cp5022x.el= を読み込んでいます.
    #+begin_src emacs-lisp :tangle init.el
 (leaf cp5022x
   :ensure t
@@ -885,27 +895,30 @@ C-u を付けて実行すると, 埋める文字を指定可能(例: = や * な
   (set-coding-system-priority 'utf-8 'euc-jp 'iso-2022-jp 'cp932)
   )
    #+end_src
-** East Asian Ambiguos 対応 [2/2]
+** East Asian Ambiguous 対応 [2/2]
    :PROPERTIES:
    :CUSTOM_ID: orgd3ca00ac
    :END:
    [[https://khiker.hatenablog.jp/entry/20110327/emacs_cjkamb][Emacs23(以降) と 曖昧幅文字(East asian ambiguous)]] あたりも参考に.
 
    環境変数でいわゆる set-language-environment "Japanese" と判定されると,
-   East Asian char は 2文字幅に設定されてしまいます.
-   最近の Terminal では W=2 で A,N=1 を強制するのが主流になっているので
+   East Asian Width が A (Ambiguous) の文字は 2 文字幅に設定されてしまいます.
+   最近の端末では W=2 で A,N=1 を強制するのが主流になっているので,
    =(setopt cjk-ambiguous-chars-are-wide nil)= として,
-   Eaws Asian Ambiguous Width の N,A を 1 に強制します.
+   A の文字を 1 文字幅にします.
 
-   また, 絵文字の Variation Selector (VS16) に対応するため
-   - =(global-auto-composition-mode 1)=
-   - =(aset char-width-table #xFE0F 1))=
+   また, 絵文字の Variation Selector (VS16) に対応するため,
+   - =(auto-composition-mode 1)=
+   - =(aset char-width-table #xFE0F 1)=
    で結合文字に幅を持たせて, VS16 のある絵文字を全角幅にしています.
-   - [X] East Asian Ambigous Width が N の range にある絵文字の扱い.
+   - [X] East Asian Width が N の範囲にある絵文字の扱い.
      - N + VS16 なら全角絵文字, N 単体なら半角.
-       tmux は glibc の wcwidth を使うので, N の文字は単体なら 1, VS16 付きなら 2 となり Emacs と一致する.
-     - ただし tmux は独自の表 (utf8.c の =utf8_default_width_cache=) で一部の文字を幅 2 に固定していて,
-       肌色修飾子を付けられる N/A の 9 文字 (☝ ⛹ ✌ ✍ 🏋 🏌 🕴 🕵 🖐) は単体でも 2 になる.
+       tmux は glibc の wcwidth を使うので,
+       N の文字は単体なら 1, VS16 付きなら 2 となり Emacs と一致する.
+     - ただし tmux は独自の表 (utf8.c の =utf8_default_width_cache=) で,
+       一部の文字を幅 2 に固定していて,
+       肌色修飾子を付けられる N/A の 9 文字 (☝ ⛹ ✌ ✍ 🏋 🏌 🕴 🕵 🖐) は,
+       単体でも 2 になる.
        tmux.conf の =codepoint-widths= でこれらを幅 1 にして揃えた
        (VS16 付きは =variation-selector-always-wide= で 2 のまま).
        #+begin_src tmux
@@ -913,17 +926,17 @@ set -as codepoint-widths "U+261D=1,U+26F9=1,U+270C-U+270D=1,U+1F3CB-U+1F3CC=1,U+
        #+end_src
    - [X] 偶に Emacs でだけ全角幅になっている文字列がある, ような?
      - ○ =#x25CB: WHITE CIRCLE=
-     - ※ =#x203b: REFERENCE MARK=
+     - ※ =#x203B: REFERENCE MARK=
    #+begin_src emacs-lisp :tangle init.el
 (leaf *handle-eaw-char-width
   :hook (emacs-startup-hook
          . (lambda ()
              (setopt cjk-ambiguous-chars-are-wide nil)
              ;; Emacs だけ全角幅判定 -----------------------------------------
-             ;; ○ =#x25CB= WHITE CIRCLE=
-             (aset char-width-table #x25cb 1)
-             ;; ※ =#x203b= REFERENCE MARK=
-             (aset char-width-table #x203b 1)
+             ;; ○ #x25CB: WHITE CIRCLE
+             (aset char-width-table #x25CB 1)
+             ;; ※ #x203B: REFERENCE MARK
+             (aset char-width-table #x203B 1)
              ;; --------------------------------------------------------------
              ;; 結合文字に幅を持たせて絵文字の表示を全角に
              (aset char-width-table #xFE0F 1)
@@ -936,22 +949,29 @@ set -as codepoint-widths "U+261D=1,U+26F9=1,U+270C-U+270D=1,U+1F3CB-U+1F3CC=1,U+
   )
    #+end_src
    *MEMO: 異体字セレクタ (VS15/VS16) 付きの文字の幅と TTY* (2026-12-24)
-   - 環境: foot + tmux (VS15 patch, =variation-selector-always-wide on=), =TERM=tmux-direct emacs -nw=
-   - 端末 (tmux) 側の幅: W + VS16 = 2, W + VS15 = 1, N + VS16 = 2, N + VS15 = 1
+   - 環境: foot + tmux (VS15 patch, =variation-selector-always-wide on=),
+     =TERM=tmux-direct emacs -nw=
+   - 端末 (tmux) 側の幅:
+     W + VS16 = 2, W + VS15 = 1, N + VS16 = 2, N + VS15 = 1
    - Emacs 側 (上の設定, =#xFE0F= を幅 1):
-     - 自動合成は効くが, VS16 は幅 1 なので =compose-gstring-for-terminal= は
+     - 自動合成は効くが, VS16 は幅 1 なので =compose-gstring-for-terminal= は,
        基底の文字と VS16 を別のクラスタにする
-     - 幅の計算 (=current-column=, =posn-at-point=, =string-width=) では W + VS16 は 3 桁
-     - 一方, 端末へのカーソル移動はグリフの個数で数えているらしく, W + VS16 は 2 桁となり tmux と一致
+     - 幅の計算 (=current-column=, =posn-at-point=, =string-width=) では,
+       W + VS16 は 3 桁
+     - 一方, 端末へのカーソル移動はグリフの個数で数えているらしく,
+       W + VS16 は 2 桁となり tmux と一致
      - その結果, 表示もカーソル位置も正しい.
        - ただし point が基底の文字と VS16 の間に止まるので,
          =C-f= / =C-b= が 1 回余分に必要で, VS16 だけを消すこともできる.
    - 試したが見送ったこと: =compose-gstring-for-terminal= の結果を後処理して,
      基底の文字 + VS を幅 2 の 1 クラスタにまとめる advice
-     - 表示幅は tmux と一致するが「幅 2 のグリフ 1 個」になるので, グリフの個数で数える処理とずれる
+     - 表示幅は tmux と一致するが「幅 2 のグリフ 1 個」になるので,
+       グリフの個数で数える処理とずれる
        - カーソル位置の表示が崩れる
-       - hl-line など =:extend t= の face の行で, 行末までの空白が多すぎて次の行に溢れる
-         (xdisp.c の =extend_face_to_end_of_line= が =glyph_row->used= を桁数として使っている)
+       - hl-line など =:extend t= の face の行で,
+         行末までの空白が多すぎて次の行に溢れる
+         (xdisp.c の =extend_face_to_end_of_line= が,
+         =glyph_row->used= を桁数として使っている)
      - 直すには Emacs 本体の修正が必要?
        - カーソル移動については確認していない. 面倒なのでこっちは保留
    #+begin_src diff :tangle no
@@ -968,15 +988,15 @@ set -as codepoint-widths "U+261D=1,U+26F9=1,U+270C-U+270D=1,U+1F3CB-U+1F3CC=1,U+
 +             *e = g + it->glyph_row->used[TEXT_AREA]; g < e; g++)
 +        it->current_x += g->pixel_width;
    #+end_src
-   以下は表示のテスト
+   以下は表示のテスト.
    #+begin_src emacs-lisp :tangle no
 ;; ---------------------------------------------------------------------------
-(char-width ?α)  ; => 1 になれば OK(もし 2 なら Ambiguous が全角扱い)
+(char-width ?α)  ; => 1 になれば OK (もし 2 なら Ambiguous が全角扱い)
 (char-width ?😀) ; => 2 になれば OK
 ;; ---------------------------------------------------------------------------
 ;; SMP(EAW-N) + VS16 無し, という候補も想定すべきか?
 ;; これは ghostty は後続文字の有無で幅が切り替わり, tmux は locale から幅 2
-;; となって, ズレてしまうが...。今時は SMP は EAW(N) + VS16 と想定して良い?
+;; となって, ズレてしまうが.... 今時は SMP は EAW(N) + VS16 と想定して良い?
 ;; ---------------------------------------------------------------------------
 (let ((lines
        `(("0. 基準 (ASCII 20文字)" . "12345678901234567890")
@@ -1019,8 +1039,8 @@ set -as codepoint-widths "U+261D=1,U+26F9=1,U+270C-U+270D=1,U+1F3CB-U+1F3CC=1,U+
   :PROPERTIES:
   :CUSTOM_ID: org356b9857
   :END:
-  試行錯誤中. とはいえ, GUIで使う事は滅多に無いのでなかなか弄る機会が無い.
-*** Xresouces の設定
+  試行錯誤中. とはいえ, GUI で使う事は滅多に無いのでなかなか弄る機会が無い.
+*** Xresources の設定
    :PROPERTIES:
    :CUSTOM_ID: org100ad374
    :END:
@@ -1030,7 +1050,7 @@ set -as codepoint-widths "U+261D=1,U+26F9=1,U+270C-U+270D=1,U+1F3CB-U+1F3CC=1,U+
 Emacs*useXIM: false
 ! enable antialias
 Emacs.FontBackend: xft
-! revese video
+! reverse video
 Emacs.reverseVideo: true
    #+end_src
    もはや Wayland なんだけれど, こっちではどうするのかね.
@@ -1038,14 +1058,14 @@ Emacs.reverseVideo: true
    :PROPERTIES:
    :CUSTOM_ID: org199c5479
    :END:
-   GUIで, 絵文字と1:2のサイズ調整を行なうのってのは,
-   なかなかうまくいかない(幅が揃っても高さが合わない).
+   GUI で, 絵文字と 1:2 のサイズ調整を行なうのってのは,
+   なかなかうまくいかない (幅が揃っても高さが合わない).
    難しいねぇ.
    #+begin_src emacs-lisp :tangle init.el
 ;;; --------------------------------------------------------------------------
 ;;;###autoload
 (defun my:setup-gui-frame (&optional frame)
-  "GUI環境のみ reverse と alpha を適用し, 初回のみフォントセットを構築する."
+  "GUI 環境のみ reverse と alpha を適用し, 初回のみフォントセットを構築する."
   (interactive)
   (let ((f (or frame (selected-frame))))
     (when (display-graphic-p f)
@@ -1087,7 +1107,6 @@ Emacs.reverseVideo: true
   )
 ;; ---------------------------------------------------------------------------
 (setq scalable-fonts-allowed nil
-      inhibit-compacting-font-caches t ;; → early-init で設定済なので不要?
       buffer-face-mode-face 'fixed-pitch
       use-default-font-for-symbols nil
       face-font-rescale-alist '(;; (".*Migu.*" . 1.1)
@@ -1107,8 +1126,8 @@ Emacs.reverseVideo: true
 (add-hook 'after-make-frame-functions #'my:setup-gui-frame)
 (add-hook 'server-after-make-frame-hook #'my:setup-gui-frame)
    #+end_src
-   表示のテスト プログラミング
- #+begin_src text
+   表示のテスト.
+   #+begin_src text
  幅の確認: 絵文字は全角, 他は半角で 2:1 になっているかの確認用.
 
 |abcdefghijkl|
@@ -1161,15 +1180,16 @@ Emacs.reverseVideo: true
   ║   • the euro symbol: │ 14.95 € │         ║
   ║                      ╰─────────╯         ║
   ╚══════════════════════════════════════════╝
- #+end_src
+   #+end_src
 *** アイコンフォント: =nerd-icons=
    :PROPERTIES:
    :CUSTOM_ID: orgd903bf1d
    :END:
-   以前は all-the-icons を利用していたけれども
-   - Nerd Fonts の ver.2 まではアイコンが PUA をはみ出していて異体字の表示に支障があった → ver.3 からこれが解消された
+   以前は all-the-icons を利用していたけれども,
+   - Nerd Fonts の ver.2 まではアイコンが PUA をはみ出していて,
+     異体字の表示に支障があった → ver.3 からこれが解消された.
    - ターミナルでの利用の際に複数フォントはシンドい.
-   ということで [[https://github.com/rainstormstudio/nerd-icons.el][nerd-icons]] に乗り換えた.
+   ということで, [[https://github.com/rainstormstudio/nerd-icons.el][nerd-icons]] に乗り換えた.
    #+begin_src emacs-lisp :tangle init.el
 (leaf nerd-icons
   :ensure t
@@ -1195,7 +1215,7 @@ Emacs.reverseVideo: true
   (dired-mode . nerd-icons-dired-mode)
   )
    #+end_src
-* 主にEmacs本体, および同梱されている拡張に関する設定
+* 主に Emacs 本体, および同梱されている拡張に関する設定
   :PROPERTIES:
   :CUSTOM_ID: org1927da44
   :END:
@@ -1203,7 +1223,7 @@ Emacs.reverseVideo: true
    :PROPERTIES:
    :CUSTOM_ID: orgd140a191
    :END:
-   設定ファイルに極力移す.
+   customize で保存された設定は, 極力設定ファイル (README.org) に移す.
    #+begin_src emacs-lisp :tangle init.el
 (leaf cus-edit
   :tag "builtin"
@@ -1221,12 +1241,10 @@ Emacs.reverseVideo: true
    :CUSTOM_ID: org2a427bfe
    :END:
    Emacs 本体に同梱されている関数などの雑多な設定.
-   設定が増えてきたり複雑になったら分ける(かも).
+   設定が増えてきたり複雑になったら分ける (かも).
    #+begin_src emacs-lisp :tangle init.el
 (leaf cus-start
   :tag "builtin"
-  ;; <
-  :emacs> "28"
   :init
   (if (file-directory-p "~/Sources/Git/salsa.debian.org/rlb/deb-emacs/src")
       (setq find-function-C-source-directory
@@ -1242,7 +1260,7 @@ Emacs.reverseVideo: true
                 indent-tabs-mode nil
                 )
   ;; -------------------------------------------------------------------------
-  ;; setq か customize-set-variable か setop か, という話はあるものの.
+  ;; setq か customize-set-variable か setopt か, という話はあるものの.
   (setq user-full-name (concat (getenv "DEBFULLNAME")) ;; 名前
         user-mail-address (concat (getenv "DEBEMAIL")) ;; メールアドレス
         ;; local network は常に信頼
@@ -1273,23 +1291,23 @@ Emacs.reverseVideo: true
         ;;
         enable-local-variables :safe
         ;; eglot など, 外部サーバとの I/O の最大値を増やしておく
-        ;; defaul は 65536.
+        ;; default は 65536.
         read-process-output-max (* 1024 1024)
         ;; 保存, 履歴関連 ----------------------------------------------------
-        ;; バックアップファイル(foo.txt~など)は生成しない
+        ;; バックアップファイル (foo.txt~ など) は生成しない
         ;; (setq make-backup-files nil) ;; → early-init で設定済
-        ;; 排他制御ロックファイル(.#foo.txtなど)は生成しない
+        ;; 排他制御ロックファイル (.#foo.txt など) は生成しない
         ;; (setq create-lockfiles nil) ;; → early-init で設定済
-        ;; 履歴: 無制限(の筈)
+        ;; 履歴: 無制限 (の筈)
         history-length t
         ;; ファイルが変更されたら再読み込み
         auto-revert-interval  0.1
-        ;; 一次保存の無効化(default は60秒毎に一時保存)
+        ;; 打鍵数での自動保存を無効化 (default は 300 打鍵毎)
         ;; auto-save-default nil ;; → early-init で設定済
         ;; auto-save-list-file-prefix nil ;; → early-init で設定済
         auto-save-interval 0
         delete-auto-save-files t
-        ;; 自動保存の無効化
+        ;; 自動保存ファイルの保存先
         ;; auto-save-file-name-transforms `((".*" ,my:d:tmp  t))
         ;; ;; backup で symlink は使わない
         ;; backup-by-copying t
@@ -1320,11 +1338,10 @@ Emacs.reverseVideo: true
     ;; 変数を setq しても mode 自体は無効にならないので関数で止める.
     (emacs-startup-hook . (lambda ()
                             (electric-indent-mode -1)))
-    ;; transinet-mark: 選択リージョンに色付け
+    ;; transient-mark: 選択リージョンに色付け
     (emacs-startup-hook . transient-mark-mode)
-    ;; 3日変更の無かった buffer を自動的に閉じる
+    ;; 3 日間表示されなかった buffer を自動的に閉じる
     (emacs-startup-hook . midnight-mode)
-    ;; server 起動
     ;; ファイルが変更されたら再読み込み
     (find-file-hook     . global-auto-revert-mode)
     )
@@ -1348,23 +1365,28 @@ Emacs.reverseVideo: true
    :PROPERTIES:
    :CUSTOM_ID: orgdaed9c9c
    :END:
-   コメント内の不等号 < > にも反応するので, これの抑制を試みてみる
+   コメント内の不等号 < > にも反応するので, これを抑制.
+   < > も有効にする major mode を個別に指定しておく.
    #+begin_src emacs-lisp :tangle init.el
 (leaf paren
   :tag "builtin"
   :preface
   ;; -------------------------------------------------------------------------
+  (defvar my:show-paren-angle-bracket-modes '(sgml-mode nxml-mode)
+    "< > の対応を表示する major mode.")
 ;;;###autoload
-  (defun my:show-paren-inhibit-p ()
-    "Return non-nil if point is inside a comment or a string."
-    (let ((face (get-text-property (point) 'face)))
-      (if (listp face)
-          (or (memq 'font-lock-comment-face face)
-              (memq 'font-lock-string-face face))
-        (memq face '(font-lock-comment-face font-lock-string-face)))))
+  (defun my:show-paren-skip-angle-brackets (orig-fun)
+    "`my:show-paren-angle-bracket-modes' 以外では < > の対応を表示しない.
+対象の mode でも, コメントか文字列の中では表示しない."
+    (let ((data (funcall orig-fun)))
+      (unless (and data
+                   (memq (char-after (nth 0 data)) '(?< ?>))
+                   (or (not (derived-mode-p my:show-paren-angle-bracket-modes))
+                       (nth 8 (syntax-ppss (nth 0 data)))))
+        data)))
   ;; -------------------------------------------------------------------------
-  :advice (:around show-paren--default-data
-                   my:show-paren-inhibit-p)
+  :advice (:around show-paren--default
+                   my:show-paren-skip-angle-brackets)
   ;; -------------------------------------------------------------------------
   :init
   ;; show-paren-mode は起動時から有効でタイマーが既にあるので,
@@ -1375,7 +1397,7 @@ Emacs.reverseVideo: true
   (emacs-startup-hook . show-paren-mode)
   )
    #+end_src
-** =time-stamp= 保存時に自動でタイムスタンプを更新
+** =time-stamp=: 保存時に自動でタイムスタンプを更新
    :PROPERTIES:
    :CUSTOM_ID: orge3c80bea
    :END:
@@ -1393,19 +1415,20 @@ Emacs.reverseVideo: true
   (before-save-hook . time-stamp)
   )
    #+end_src
-** =savehist= minibuffer の履歴の保存
+** =savehist=: minibuffer の履歴の保存
    :PROPERTIES:
    :CUSTOM_ID: org779d3217
    :END:
    #+begin_src emacs-lisp :tangle init.el
 (leaf savehist
+  :tag "builtin"
   :init
   (setq savehist-file (expand-file-name "history" my:d:tmp))
   :hook
   (emacs-startup-hook . savehist-mode)
   )
    #+end_src
-** TODO =saveplace= 前回の修正位置の保存 [1/2]
+** =saveplace=: 前回のカーソル位置の保存
    :PROPERTIES:
    :CUSTOM_ID: org77978fff
    :END:
@@ -1413,43 +1436,52 @@ Emacs.reverseVideo: true
 (leaf saveplace
   :tag "builtin"
   :config
-  (setq save-place-file (expand-file-name "emacs-places"  my:d:tmp)
+  (setq save-place-file (expand-file-name "emacs-places" my:d:tmp)
         save-place-limit nil
         save-place-ignore-files-regexp
-        (concat
-         ;; TRAMP
-         "\\`/[^/:]+:[^/:]*:"
-         "\\|" ; OR
-         ;; システムディレクトリ
-         "^/tmp/\\|^/var/folders/\\|^/private/"
-         "\\|" ; OR
-         ;; VCS 操作の中間ファイル
-         "\\(?:COMMIT_EDITMSG\\|MERGE_MSG\\|git-rebase-todo\\|hg-editor-[[:alnum:]]+\\.txt\\|svn-commit\\.tmp\\|bzr_log\\.[[:alnum:]]+\\)$"
-         "\\|" ; OR
-         ;; 覚えなくて良いファイルの拡張子
-         "\\(?:.*\\.gpg\\|.*\\.plist\\)$"
-         )
+        (rx (or
+             ;; TRAMP
+             (seq bos "/" (+ (not (any "/:"))) ":" (* (not (any "/:"))) ":")
+             ;; 一時ディレクトリ (Linux, macOS)
+             (seq bos "/" (or "tmp"
+                              "var/folders"
+                              "private")
+                  "/")
+             ;; VCS 操作の中間ファイル
+             (seq (or "COMMIT_EDITMSG"
+                      "MERGE_MSG"
+                      "git-rebase-todo"
+                      (seq "hg-editor-" (+ alnum) ".txt")
+                      "svn-commit.tmp"
+                      (seq "bzr_log." (+ alnum)))
+                  eos)
+             ;; 覚えなくて良いファイルの拡張子
+             (seq "." (or "gpg"
+                          "plist")
+                  eos)))
         )
   :hook
   (emacs-startup-hook . save-place-mode)
   )
    #+end_src
-   - [X] org-mode で fold されている場所に対して利用できるのか?
-     - → できない模様. 残念.
-   - [ ] 秘匿すべきファイルは追加した方が良いな. 今の所 =.gpg= と =.plist= を追加しているけど...
-** =uniquify= ファイル位置の表示項目を増やす
+   秘匿すべきファイルは適宜追加する, かも.
+   今の所 =.gpg= と =.plist= を追加している.
+
+   …org-mode で fold されている場所に対して利用できると良いのに.
+** =uniquify=: 同じ名前のバッファにディレクトリ名を付ける
    :PROPERTIES:
    :CUSTOM_ID: org3b23e2db
    :END:
    #+begin_src emacs-lisp :tangle init.el
 (leaf uniquify
+  :tag "builtin"
   :config
   (setq uniquify-buffer-name-style 'post-forward-angle-brackets
         uniquify-min-dir-content 1
         )
   )
    #+end_src
-** =tramp= リモートファイルの編集
+** =tramp=: リモートファイルの編集
    :PROPERTIES:
    :CUSTOM_ID: orgfb6d5852
    :END:
@@ -1459,7 +1491,6 @@ Emacs.reverseVideo: true
   :tag "builtin"
   :init
   (setq tramp-persistency-file-name (expand-file-name "tramp" my:d:tmp)
-        tramp-completion-reread-directory-timeout nil
         remote-file-name-inhibit-cache nil
         vc-ignore-dir-regexp (format "\\(%s\\)\\|\\(%s\\)"
                                      locate-dominating-stop-dir-regexp
@@ -1473,56 +1504,46 @@ Emacs.reverseVideo: true
                            (delete-file tramp-persistency-file-name))))
   )
    #+end_src
-** =browse-url=
+** =browse-url=: URL をブラウザで開く
    :PROPERTIES:
    :CUSTOM_ID: org31c3c060
    :END:
    #+begin_src emacs-lisp :tangle init.el
 (leaf browse-url
-  :bind* ("C-c C-j" . browse-url-at-point)
   :tag "builtin"
-  :config
-  (cond ((getenv "WSL_DISTRO_NAME")
-         (defun my:browse-url-wsl-host-browser (url &rest _args)
-           "Browse URL with WSL host web browser."
-           (prog1 (message "Open %s" url)
-             (shell-command-to-string
-              (mapconcat #'shell-quote-argument
-                         (list "/mnt/c/Windows/System32/cmd.exe" "/c" "start" url)
-                         " "))))
-         (setq browse-url-browser-function #'my:browse-url-wsl-host-browser))
-        ((executable-find "xdg-open")
-         (setq browse-url-browser-function 'browse-url-xdg-open
-               browse-url-secondary-browser-function 'browse-url-xdg-open))
-        ((eq system-type 'darwin)
-         (setq browse-url-browser-function 'browse-url-default-macosx-browser
-               browse-url-secondary-browser-function 'browse-url-default-macosx-browser))
-        (t
-         (setq browse-url-browser-function 'eww-browse-url)
-         ))
-)
+  :bind* ("C-c C-j" . browse-url-at-point)
+  :init
+  ;; WSL では Windows 側のブラウザで開く. それ以外は既定の選択に任せる.
+  (when (getenv "WSL_DISTRO_NAME")
+    (defun my:browse-url-wsl-host-browser (url &rest _args)
+      "WSL の Windows 側の既定のブラウザで URL を開く."
+      (message "Open %s" url)
+      (call-process "/mnt/c/Windows/System32/rundll32.exe" nil 0 nil
+                    "url.dll,FileProtocolHandler" url))
+    (setq browse-url-browser-function #'my:browse-url-wsl-host-browser
+          browse-url-secondary-browser-function #'my:browse-url-wsl-host-browser))
+  )
    #+end_src
 ** =eldoc=: emacs-lisp document
    :PROPERTIES:
    :CUSTOM_ID: org6a5a84f9
    :END:
-   minibuffer では eldoc にお黙り頂く。
+   minibuffer では eldoc にお黙り頂く.
    #+begin_src emacs-lisp :tangle init.el
 (leaf eldoc
   :tag "builtin"
   :preface
 ;;;###autoload
-  (defun my:shutup-eldoc-message (f &optional string)
+  (defun my:shutup-eldoc-message (f &rest args)
+    "minibuffer が有効な間は eldoc のメッセージを表示しない."
     (unless (active-minibuffer-window)
-      (funcall f string)))
+      (apply f args)))
   :advice
-  (:around eldoc-message my:shutup-eldoc-message)
+  (:around eldoc-minibuffer-message my:shutup-eldoc-message)
   :init
   (setq eldoc-echo-area-prefer-doc-buffer nil
         eldoc-print-after-edit t
         eldoc-echo-area-use-multiline-p nil)
-  :hook
-  ((emacs-lisp-mode-hook . turn-on-eldoc-mode))
   )
    #+end_src
 ** =whitespace=: 空白の強調表示
@@ -1532,33 +1553,23 @@ Emacs.reverseVideo: true
    背景も変えようかなぁ...
    #+begin_src emacs-lisp :tangle init.el
 (leaf whitespace
+  :tag "builtin"
   :preface
   ;; 除外リストの定義
   (defvar my:delete-trailing-whitespace-exclude-suffix
     (list "\\.rd$" "\\.md$" "\\.rbt$" "\\.rab$"))
-  ;; 除外リスト以外の trailing whitespace を削除
+  ;; 除外リストに当てはまるファイルでは, 行末の空白を残す
   (defun my:configure-whitespace-for-buffer ()
-    "Locally disable trailing whitespace cleanup if the file matches the
-exclude list."
-    (when (buffer-file-name)
-      (let ((patterns my:delete-trailing-whitespace-exclude-suffix)
-            (found nil)
-            (file (buffer-file-name)))
-        (while (and patterns (not found))
-          (when (string-match (car patterns) file)
-            (setq found t))
-          (setq patterns (cdr patterns)))
-        (when found
-          (make-local-variable 'whitespace-style)
-          (setq whitespace-style
-                (delete 'trailing (append whitespace-style nil)))
-          ))))
+    "除外リストに当てはまるファイルでは, 行末の空白を消さない."
+    (when (and (buffer-file-name)
+               (seq-some (lambda (re) (string-match-p re (buffer-file-name)))
+                         my:delete-trailing-whitespace-exclude-suffix))
+      (setq-local whitespace-style (remq 'trailing whitespace-style))))
   :init
-  (setq whitespace-line-column 72
-        whitespace-style '(face        ; faceを使う. *-mark に必要
+  (setq whitespace-style '(face        ; face を使う. *-mark に必要
                            trailing    ; 行末の空白を対象.
-                           tabs        ; tab
-                           spaces      ; space
+                           tabs        ; tab を対象.
+                           spaces      ; space を対象.
                            ;; empty      ; 前後の空行
                            space-mark  ; 可視化の際の置き換えを有効化
                            tab-mark    ; 可視化の際の置き換えを有効化
@@ -1567,7 +1578,7 @@ exclude list."
         whitespace-display-mappings '(;; (space-mark ?\u3000 [?\□])
                                       (tab-mark ?\t [?\u00BB ?\t] [?\\ ?\t]))
         whitespace-space-regexp "\\(\u3000+\\)"
-        whitespace-trailing-regexp  "\\([ \u00A0]+\\)$"
+        whitespace-trailing-regexp "\\([ \u00A0]+\\)$"
         whitespace-global-modes '(not eww-mode
                                       term-mode
                                       eshell-mode
@@ -1579,69 +1590,87 @@ exclude list."
          )
   )
    #+end_src
-** TODO buffer の印刷 [0/1]
+** buffer の印刷: =lpr-buffer= + paps
    :PROPERTIES:
    :CUSTOM_ID: orgdd48e2df
    :END:
-   - [ ] フォントの指定を上手くできんかなぁ...
+   =ps-print= (=ps-mule=) では, 日本語が ASCII と別のフォントになり,
+   PDF にすると日本語がビットマップの Type 3 になって,
+   紙に印刷するとアラが目立つ.
+   なので, =lpr-buffer= から paps で PostScript にして印刷する.
+   フォントは, ASCII と日本語の幅が 1:2 で揃う PlemolJP Console NF にする.
+   A4 横に 2 段組みにして, 8pt で 1 段に 78 桁が収まる様にしている.
    #+begin_src emacs-lisp :tangle init.el
-(leaf ps-mule
-  :if (executable-find "lpr")
+(leaf lpr
+  :tag "builtin"
+  :if (and (executable-find "paps")
+           (executable-find "lpr"))
+  ;; -------------------------------------------------------------------------
+  :preface
+  (defvar my:paps-font "PlemolJP Console NF 8"
+    "paps で使うフォント (fontconfig の名前とサイズ).")
+  (defvar my:paps-switches
+    '("--paper=a4" "--landscape" "--columns=2" "--header")
+    "paps に渡すオプション. A4 横に 2 段組みで印刷する.")
+;; ---------------------------------------------------------------------------
+;;;###autoload
+  (defun my:print-region-with-paps (start end program
+                                          &optional _delete buffer _display
+                                          &rest args)
+    "`print-region-function' 用: paps で PostScript にして PROGRAM に渡す."
+    (let ((ps (generate-new-buffer " *paps*" t))
+          (title (cadr (member "-J" args))))
+      (unwind-protect
+          (progn
+            (with-current-buffer ps (set-buffer-multibyte nil))
+            ;; テキストを UTF-8 で paps に渡し, PostScript をそのまま受け取る.
+            (let ((coding-system-for-write 'utf-8)
+                  (coding-system-for-read 'no-conversion))
+              (apply #'call-process-region start end "paps" nil ps nil
+                     (concat "--font=" my:paps-font)
+                     (append my:paps-switches
+                             (and title (list (concat "--title=" title))))))
+            ;; できた PostScript を, lpr.el が組み立てた引数のまま渡す.
+            (with-current-buffer ps
+              (let ((coding-system-for-write 'no-conversion))
+                (apply #'call-process-region (point-min) (point-max)
+                       program nil buffer nil args))))
+        (kill-buffer ps))))
+;; ---------------------------------------------------------------------------
   :init
-  (setq ps-multibyte-buffer       'non-latin-printer
-        ps-printer-name           "PDF"
-        ps-paper-size             'a4
-        ;; (ps-n-up-printing        .  2)
-        ps-print-header            t
-        ps-print-footer            nil
-        ps-font-family            'Courier
-        ps-font-size              '(9 . 10)
-        ps-header-font-family     'Helvetica
-        ps-header-font-size       '(10 . 12)
-        ps-header-title-font-size '(12 . 14)
-        ps-line-number            nil
-        ;; (ps-line-number-font "Times-Italic")
-        ;; (ps-line-number-font-size 6)
-        ;; (ps-line-number-start   1)
-        ;; (ps-line-number-step    1)
-        )
-  :config
-  ;; (setq ps-mule-font-info-database-default
-  ;;       '((iso-8859-1
-  ;;          (normal nil nil))
-  ;;         (katakana-jisx0201
-  ;;          (normal builtin "Ryumin-Light-Katakana")
-  ;;          (bold builtin "GothicBBB-Medium-Katakana"))
-  ;;         (latin-jisx0201
-  ;;          (normal builtin "Ryumin-Light-Hankaku")
-  ;;          (bold builtin "GothicBBB-Medium-Hankaku"))
-  ;;         (japanese-jisx0208
-  ;;          (normal builtin "Ryumin-Light-Ext-H")
-  ;;          (bold builtin "GothicBBB-Medium-Ext-H"))
-  ;;         (japanese-jisx0213-2
-  ;;          (normal builtin "Ryumin-Light-Ext-H")
-  ;;          (bold builtin "GothicBBB-Medium-Ext-H"))
-  ;;         (japanese-jisx0213.2004-1
-  ;;          (normal builtin "Ryumin-Light-2004-H")
-  ;;          (bold builtin "GothicBBB-Medium-H"))
-  ;;         (unicode-bmp
-  ;;          (normal builtin "Ryumin-Light-Ext-H")
-  ;;          (bold builtin "GothicBBB-Medium-Ext-H"))
-  ;;         )
-  ;;       )
+  (setq printer-name "PDF"
+        print-region-function #'my:print-region-with-paps)
   )
    #+end_src
-** =tab-bar-mode=: Emacsの「TAB」
+** =tab-bar-mode=: Emacs の「TAB」
    :PROPERTIES:
    :CUSTOM_ID: orgcc9538d1
    :END:
-   Emacs27から同梱された =tab-bar-mode= に elscreen から乗り換えた.
+   Emacs 27 から同梱された =tab-bar-mode= に, elscreen から乗り換えた.
    手癖で "C-o" を prefix で使いたいので, その設定をしていたり.
    #+begin_src emacs-lisp :tangle init.el
-(leaf tab-bar-mode
+(leaf tab-bar
+  :tag "builtin"
+  :preface
+  ;; -------------------------------------------------------------------------
+;;;###autoload
+  (defun my:tab-bar-tab-name-truncated ()
+    "選択中のウィンドウのバッファ名から, 幅を揃えたタブ名を作る."
+    (let ((tab-name (buffer-name (window-buffer (minibuffer-selected-window))))
+          (ellipsis (cond
+                     (tab-bar-tab-name-ellipsis)
+                     ((char-displayable-p ?…) "…")
+                     ("..."))))
+      (if (< (length tab-name) tab-bar-tab-name-truncated-max)
+          (format "%-12s" tab-name)
+        (propertize (truncate-string-to-width
+                     tab-name tab-bar-tab-name-truncated-max nil nil
+                     ellipsis)
+                    'help-echo tab-name))))
+  ;; -------------------------------------------------------------------------
   :init
   (defvar my:ctrl-o-map (make-sparse-keymap)
-    "My original keymap binded to C-o.")
+    "C-o に割り当てる自前の prefix keymap.")
   (defalias 'my:ctrl-o-prefix my:ctrl-o-map)
   (keymap-set global-map "C-o" 'my:ctrl-o-prefix)
   (keymap-set my:ctrl-o-map "c"   'tab-new)
@@ -1652,21 +1681,6 @@ exclude list."
   (keymap-set my:ctrl-o-map "C-n" 'tab-next)
   (keymap-set my:ctrl-o-map "p"   'tab-previous)
   (keymap-set my:ctrl-o-map "C-p" 'tab-previous)
-;;;###autoload
-(defun my:tab-bar-tab-name-truncated ()
-  "Custom: Generate tab name from the buffer of the selected window."
-  (let ((tab-name (buffer-name (window-buffer (minibuffer-selected-window))))
-        (ellipsis (cond
-                   (tab-bar-tab-name-ellipsis)
-                   ((char-displayable-p ?…) "…")
-                   ("..."))))
-    (if (< (length tab-name) tab-bar-tab-name-truncated-max) ;; >
-        (format "%-12s" tab-name)
-      (propertize (truncate-string-to-width
-                   tab-name tab-bar-tab-name-truncated-max nil nil
-                   ellipsis)
-                  'help-echo tab-name))))
-  :init
   (setq tab-bar-close-button-show      nil
         tab-bar-close-last-tab-choice  nil
         tab-bar-close-tab-select       'left
@@ -1676,17 +1690,18 @@ exclude list."
         tab-bar-tab-name-truncated-max 12
         tab-bar-separator              "|"
         )
+  ;; -------------------------------------------------------------------------
   :hook
   (emacs-startup-hook . tab-bar-mode)
   )
    #+end_src
-  - [[https://masutaka.net/chalow/2011-09-28-1.html][ターミナルの zsh と Emacs を風のように駆け抜ける！]]
 ** =vc=: バージョン管理
    :PROPERTIES:
    :CUSTOM_ID: org64c49495
    :END:
    #+begin_src emacs-lisp :tangle init.el
 (leaf vc
+  :tag "builtin"
   :config
   (setq vc-handled-backends '(Git))
   )
@@ -1695,8 +1710,8 @@ exclude list."
    :PROPERTIES:
    :CUSTOM_ID: org8aa6f45e
    :END:
-   既に手癖になってしまっているアレコレ．
-   特に =[home]= と =[end]= は無いと途方に暮れます．
+   既に手癖になってしまっているアレコレ.
+   特に =[home]= と =[end]= は無いと途方に暮れます.
    #+begin_src emacs-lisp :tangle init.el
 (leaf-keys (("C-h"     . backward-delete-char)
             ("C-c M-a" . align-regexp)
@@ -1715,18 +1730,17 @@ exclude list."
   :PROPERTIES:
   :CUSTOM_ID: org1a8b35da
   :END:
-  - =leaf-plstore= で =plstore= が使えるようになったので,
-    その設定をしておく.
-  - =auth-password-store= で auth-source として =password-store= を使う.
-  といった事をしている.
+  =leaf-plstore= で =plstore= が使えるようになったので, その設定をしておく.
+  また, =password-store= 以下のファイルでは, VC が反応しない様にしている.
   #+begin_src emacs-lisp :tangle init.el
-(when (and (getenv "GPG_KEY_ID")
-           (file-exists-p my:d:password-store))
+(when (and (getenv "GPG_KEY_ID") my:d:password-store)
+  ;; -------------------------------------------------------------------------
   (leaf auth-source
     :tag "builtin"
     :leaf-defer t
     :config
     (setq auth-source-gpg-encrypt-to `(,(getenv "GPG_KEY_ID"))))
+  ;; -------------------------------------------------------------------------
   (leaf plstore
     :tag "builtin"
     :leaf-defer t
@@ -1734,44 +1748,51 @@ exclude list."
     (setq plstore-secret-keys 'silent
           plstore-encrypt-to  `(,(getenv "GPG_KEY_ID")))
     )
+  ;; -------------------------------------------------------------------------
   (leaf password-store :ensure t)
-  (leaf auth-source-pass :ensure t)
-  ;;
+  ;; -------------------------------------------------------------------------
   (setq leaf-default-plstore
         (plstore-open
          (expand-file-name "plstore.plist" my:d:password-store)))
-  (add-to-list 'vc-directory-exclusion-list
-               (expand-file-name my:d:password-store))
+  ;; -------------------------------------------------------------------------
+  ;; password-store 以下のファイル (plstore など) では VC を動かさない.
+  (setq vc-ignore-dir-regexp
+        (format "%s\\|\\`%s"
+                vc-ignore-dir-regexp
+                (regexp-quote
+                 (file-name-as-directory
+                  (expand-file-name (getenv "PASSWORD_STORE_DIR"))))))
   )
   #+end_src
 * 日本語入力: =ddskk=
   :PROPERTIES:
   :CUSTOM_ID: orgb83f65a0
   :END:
-  [[http://openlab.ring.gr.jp/skk/ddskk-ja.html][Daredevil SKK (DDSKK)]] をメインで使用中．無いと途方に暮れる．
-  ちなみにGTKが有効になっていると =gtk-immodule= なんかと衝突するので
-  =~/.Xresources= で im を無効にしておくと良い．
+  [[https://github.com/skk-dev/ddskk][Daredevil SKK (DDSKK)]] をメインで使用中. 無いと途方に暮れる.
+  ちなみに GTK が有効になっていると =gtk-immodule= なんかと衝突するので,
+  =~/.Xresources= で im を無効にしておくと良い.
   例えば以下の様に:
   #+begin_src conf :tangle no
 ! disable XIM
 Emacs*useXIM: false
   #+end_src
-  以前は別ファイルで行なっていた設定を customize にまとめた.
+  以前は別ファイル (=~/.skk=) で行なっていた設定を, ここにまとめた.
   #+begin_src emacs-lisp :tangle init.el
 (leaf skk
   :commands (skk-make-indicator-alist
              skk-mode-exit)
+  ;; -------------------------------------------------------------------------
   :bind (("C-x j"   . skk-mode)
          ("C-x C-j" . skk-mode)
          ;; ("C-x C-j" . skk-auto-fill-mode)
          ;; ("C-j"     . skk-mode)
          ("C-\\"    . skk-mode)
          )
+  ;; -------------------------------------------------------------------------
   :preface
   (unless (file-directory-p (expand-file-name "skk" my:d:tmp))
-    (progn
-      (make-empty-file (expand-file-name "skk/keep" my:d:tmp) t)
-      (make-empty-file (expand-file-name "skk-jisyo/keep" my:d:tmp) t)))
+    (make-empty-file (expand-file-name "skk/keep" my:d:tmp) t)
+    (make-empty-file (expand-file-name "skk-jisyo/keep" my:d:tmp) t))
   ;; override - -;
   (defvar skk-get-jisyo-directory (expand-file-name "skk-jisyo" my:d:tmp))
   (defvar skk-extra-jisyo-file-list nil)
@@ -1786,14 +1807,15 @@ Emacs*useXIM: false
   ;;  skkserv-process)
   ;; :advice (:override skk-open-server
   ;;                    my:skk-open-server-decoding-utf-8)
+  ;; -------------------------------------------------------------------------
   :init
   (setq default-input-method "japanese-skk")
   (setq skk-user-directory (expand-file-name "skk" my:d:tmp)
-        ;; 設定ファイルは Customize にまとめる. → 別ファイルでの設定はしない
+        ;; 設定は init.el にまとめる. → 別ファイルでの設定はしない
         skk-init-file ""
         ;; init ファイルは空なのでコンパイルしない
         skk-byte-compile-init-file nil
-        ;; sticky shift  を ; に割り当て
+        ;; sticky shift を ; に割り当て
         skk-sticky-key ";"
         ;; 変換候補の表示数
         skk-henkan-number-to-display-candidates 10
@@ -1830,31 +1852,30 @@ Emacs*useXIM: false
         skk-rom-kana-rule-list '(("z " nil "　")
                                  ("@" nil "@"))
         ;; 辞書サーバ
-        skk-server-host (or (getenv "SKKSERVER") nil)
-        skk-aux-large-jisyo (or (if (file-readable-p "/usr/share/skk/SKK-JISYO.L") "/usr/share/skk/SKK-JISYO.L") nil)
+        skk-server-host (getenv "SKKSERVER")
+        skk-aux-large-jisyo (if (file-readable-p "/usr/share/skk/SKK-JISYO.L")
+                                "/usr/share/skk/SKK-JISYO.L")
         ;; 冗長...?
         skk-large-jisyo (cond ((getenv "SKKSERVER") nil)
                               ((if (file-readable-p "/usr/share/skk/SKK-JISYO.L") "/usr/share/skk/SKK-JISYO.L"))
                               (t (expand-file-name "skk-jisyo/SKK-JISYO.L" my:d:tmp)))
         ;; インクリメンタルサーチは migemo に任せる. hook も参照
         skk-isearch-mode-enable nil
-        ;; 不要?
-        skk-isearch-start-mode  'latin
         ;; ja-dic は利用しない
         skk-inhibit-ja-dic-search t
-        ;; 辞書登録の際に送り仮名を削除
-        skk-check-okurigana-on-touroku 'auto
-        ;; 漢字登録のミスをチェック
-        skk-check-okurigana-on-touroku t
+        ;; 送りありの辞書登録の際に, 余計な送り仮名を確認してから削除
+        skk-check-okurigana-on-touroku 'ask
         ;; 個人辞書の文字コード
         skk-jisyo-code 'utf-8-unix
         )
+  ;; -------------------------------------------------------------------------
   :hook
   (;; minibuffer では skk を無効化
    (skk-mode-hook . (lambda ()
                       (and (skk-in-minibuffer-p)
                            (skk-mode-exit))))
    )
+  ;; -------------------------------------------------------------------------
   :config
   ;; 環境毎に辞書の設定が煩雑になっていて, どうしたモンかなぁ...
   (unless (or (or (getenv "SKKSERVER")
@@ -1882,15 +1903,18 @@ Emacs*useXIM: false
   :PROPERTIES:
   :CUSTOM_ID: org43970469
   :END:
-  結局履歴を貯める設定をしている事になっている.
-  ディレクトリの履歴も取れるので recentf-ext を入れておく
+  最近開いたファイルの履歴を保存する.
+  ディレクトリの履歴も取れるので, recentf-ext を入れておく.
+
+  バッファを切り替えた時にも, 表示したファイルを recentf に記録する.
+  ウィンドウに表示するバッファが変わった時は,
+  =window-buffer-change-functions= を使い,
+  別のウィンドウに移った時は, =window-selection-change-functions= を使う.
+  どちらも既定値 (global) の関数は, 再表示の時に FRAME を引数に呼ばれる.
   #+begin_src emacs-lisp :tangle init.el
 (leaf *recentf-track-visited-file
   :doc "バッファ切り替え時に recentf を更新する"
-  ;; 以前は switch-buffer-functions を使っていたが, 組み込みの hook で足りる.
-  ;; window-buffer-change-functions: ウィンドウに表示するバッファが変わった時.
-  ;; window-selection-change-functions: 別のウィンドウに移った時 (C-x o など).
-  ;; どちらも既定値 (global) の関数は FRAME を引数に, 再表示の時に呼ばれる.
+  ;; -------------------------------------------------------------------------
   :preface
   (defun my:recentf-track-visited-file (frame)
     "選択中のウィンドウのファイルを, 必要なら recentf を起動して記録する."
@@ -1901,11 +1925,22 @@ Emacs*useXIM: false
           (let ((inhibit-message t))
             (recentf-mode 1)))
         (recentf-add-file file))))
+  ;; -------------------------------------------------------------------------
   :hook
   ((window-buffer-change-functions . my:recentf-track-visited-file)
    (window-selection-change-functions . my:recentf-track-visited-file))
   )
-;; ---------------------------------------------------------------------------
+  #+end_src
+  recentf 自体は起動時には読み込まず,
+  初めてファイルを開いた時に, メッセージを出さずに有効にする.
+
+  =my:recentf-force-cleanup= は, 除外パターンを増やした時に手で呼ぶ.
+  recentf が起動する前に =recentf-save-list= すると,
+  空の list で履歴を上書きしてしまうので,
+  先に recentf を有効にしてから掃除する.
+  また, recentf を =eval-when-compile= で =require= すると,
+  init.el を読み込んだ時点で recentf.el も読み込まれてしまうので, 使わない.
+  #+begin_src emacs-lisp :tangle init.el
 (leaf recentf
   :defun
   (recentf-save-list recentf-cleanup recentf-add-file)
@@ -1915,10 +1950,6 @@ Emacs*useXIM: false
   (defun my:recentf-force-cleanup ()
     "除外パターンが増えた時用. recentf-list から不要なファイルのリストを除外"
     (interactive)
-    ;; 遅延起動しているので, 未起動なら有効化して list を読み込んでから掃除する.
-    ;; (未起動のまま recentf-save-list すると空の list で上書きしてしまう)
-    ;; なお eval-when-compile で require すると, ソースのまま読み込まれる init.el では
-    ;; 定義した時点で recentf.el が読み込まれてしまうので使わない.
     (unless (bound-and-true-p recentf-mode)
       (let ((inhibit-message t))
         (recentf-mode 1)))
@@ -1939,8 +1970,6 @@ Emacs*useXIM: false
     (unless recentf-mode
       (let ((inhibit-message t))
         (recentf-mode 1)))
-    ;; 1回実行されれば recentf は有効になり続けるので,
-    ;; この関数自体をフックから取り除く
     (remove-hook 'find-file-hook #'my:enable-recentf-on-first-file))
   ;; -------------------------------------------------------------------------
   :advice (:around recentf-cleanup
@@ -1951,8 +1980,10 @@ Emacs*useXIM: false
                               (recentf-mode 1)
                               (recentf-add-file (buffer-file-name))))
          )
+  ;; -------------------------------------------------------------------------
   :init
   (leaf recentf-ext :ensure t)
+  ;; -------------------------------------------------------------------------
   :config
   (setq recentf-save-file       (expand-file-name "recentf" my:d:tmp)
         recentf-max-saved-items 1000
@@ -1961,44 +1992,40 @@ Emacs*useXIM: false
         `(;; TRAMP は無視
           ,(if (boundp 'tramp-file-name-regexp)
                tramp-file-name-regexp
-             "\\`/[^/|:]+:")
-          ;; 特定のフォルダ以下を含めないルール
-          ;; 相対 PATH 指定と絶対 PATH 指定の正規表現を生成
-          ;; - ~/.cache 以下は含めない
-          ,(let ((home (expand-file-name "~")))
-             (format "^\\(?:%s\\|~\\)/\\.cache/" (regexp-quote home)))
-          ;; - org-directory 以下も含めない
-          ,(let ((home (expand-file-name "~"))
-                 (path (directory-file-name my:d:org)))
-             (format "^\\(?:%s\\|%s\\)"
-                     (regexp-quote path)
-                     (regexp-quote (abbreviate-file-name path))))
+             (rx bos "/" (+ (not (any "/|:"))) ":"))
+          ;; ~/.cache, org-directory, codex と claude の作業ファイル以下は
+          ;; 含めない. 絶対 PATH と ~/ の形の両方に一致させる.
+          ,@(mapcar (lambda (dir)
+                      (let ((dir (file-name-as-directory (expand-file-name dir))))
+                        (rx bos (or (literal dir)
+                                    (literal (abbreviate-file-name dir))))))
+                    (list "~/.cache/" my:d:org "~/.codex/editor/"
+                          "~/.claude/projects/" "~/.claude/jobs/"))
           ;; システム固有のキャッシュファイル
-          "^/tmp/"
-          "^/var/tmp/"
-          "^/run/"
-          "^/private/"
-          "^/var/folders/"
-          "^/mnt/[a-zA-Z]/"
-          ".recentf"
+          ,(rx bos (or "/tmp/"
+                       "/var/tmp/"
+                       "/run/"
+                       "/private/"
+                       "/var/folders/"
+                       (seq "/mnt/" alpha "/")))
           ;; Emacs の生成するファイル
-          "/TAGS$"    ;; etags
-          "/#[^/]+#$" ;; emacs auto-save-file
-          "~$"        ;; emacs backup file
-          "/\\.#"     ;; emacs lock file
+          ,(rx (or (seq "/TAGS" eos)                 ; etags
+                   (seq "/#" (+ (not "/")) "#" eos)  ; auto-save
+                   (seq "~" eos)                     ; backup
+                   "/.#"))                           ; lock
           ;; その他, 無視するファイルのファイル名や拡張子など.
-          "bookmarks"
-          "org-recent-headings.dat"
-          "\\.*COMMIT_EDITMSG$"
-          ".*-autoloads.el$"
-          "草稿"
-          "~/.codex/editor/*"
-          ;; completion-ignored-extensions を正規表現化して除外リストに追加
-          ,(format ".*%s\\'" (regexp-opt completion-ignored-extensions))
+          ,(rx (or ".recentf"
+                   "bookmarks"
+                   "org-recent-headings.dat"
+                   "草稿"
+                   (seq "COMMIT_EDITMSG" eos)
+                   (seq "-autoloads.el" eos)))
+          ;; completion-ignored-extensions も除外
+          ,(rx (regexp (regexp-opt completion-ignored-extensions)) eos)
           ))
   )
   #+end_src
-* Copy & Paste:
+* Copy & Paste
   :PROPERTIES:
   :CUSTOM_ID: org12fd2b4e
   :END:
@@ -2006,37 +2033,38 @@ Emacs*useXIM: false
    :PROPERTIES:
    :CUSTOM_ID: org1689d1f5
    :END:
-   気がついたら, Wayland(wl-copy/wl-paste) でも macOS (pbcopy/pbpaste) でもこのパッケージで OK っぽい.
-   WSLでは =powershell/clip.exe= を使う様になっているけど, *遅い* ので =w32yank.exe= を使うことにしている.
+   気がついたら, Wayland (wl-copy/wl-paste) でも macOS (pbcopy/pbpaste) でも,
+   このパッケージで OK っぽい.
+   WSL では =powershell/clip.exe= を使う様になっているけど, *遅い* ので,
+   =win32yank.exe= を使うことにしている.
    #+begin_src emacs-lisp :tangle init.el
 (leaf xclip
-  :if (and (eq system-type 'gnu/linux)
-           (not (file-directory-p "/mnt/c"))
-           )
+  :if (not (getenv "WSL_DISTRO_NAME"))
   :ensure t
   :hook (emacs-startup-hook
          . (lambda () (xclip-mode +1)))
   )
    #+end_src
-** WSLでは =win32yank.exe= を利用
+** WSL では =win32yank.exe= を利用
    :PROPERTIES:
    :CUSTOM_ID: orgb182b45f
    :END:
    #+begin_src emacs-lisp :tangle init.el
 (leaf *win32yank
-  :if (and (file-directory-p "/mnt/c")
+  :if (and (getenv "WSL_DISTRO_NAME")
            (executable-find "win32yank.exe"))
   :init
   ;; -------------------------------------------------------------------------
 ;;;###autoload
   (defun my:win32yank-copy (text)
-    (interactive "r")
+    "TEXT を win32yank.exe で Windows のクリップボードに送る."
     (with-temp-buffer
       (insert text)
       (shell-command-on-region (point-min) (point-max) "win32yank.exe -i" t)))
   ;; -------------------------------------------------------------------------
 ;;;###autoload
   (defun my:win32yank-paste ()
+    "Windows のクリップボードの内容を win32yank.exe で取り出す."
     (shell-command-to-string "win32yank.exe -o --lf"))
   ;; -------------------------------------------------------------------------
   (setq interprogram-cut-function 'my:win32yank-copy
@@ -2047,7 +2075,7 @@ Emacs*useXIM: false
   :PROPERTIES:
   :CUSTOM_ID: org5d9ade19
   :END:
-  無いと途方に暮れる．
+  無いと途方に暮れる.
   #+begin_src emacs-lisp :tangle init.el
 (leaf migemo
   :if (executable-find "cmigemo")
@@ -2065,7 +2093,7 @@ t と nil じゃちょっとわかんないよね..."
                  "Migemo enabled."
                "Migemo disabled.")))
   ;; -------------------------------------------------------------------------
-  :advice((:override migemo-toggle-isearch-enable
+  :advice ((:override migemo-toggle-isearch-enable
                      my:migemo-toggle-isearch-enable))
   ;; -------------------------------------------------------------------------
   :bind (:isearch-mode-map
@@ -2077,10 +2105,10 @@ t と nil じゃちょっとわかんないよね..."
         migemo-options          '("-q" "--emacs")
         migemo-command          "cmigemo"
         migemo-coding-system    'utf-8-unix
-        migemo-dictionary       `,(or (if (file-exists-p "/usr/local/share/migemo/utf-8/migemo-dict")
-                                          "/usr/local/share/migemo/utf-8/migemo-dict")
-                                      "/usr/share/cmigemo/utf-8/migemo-dict")
-        migemo-isearch-enable-p  nil
+        migemo-dictionary       (if (file-exists-p "/usr/local/share/migemo/utf-8/migemo-dict")
+                                    "/usr/local/share/migemo/utf-8/migemo-dict"
+                                  "/usr/share/cmigemo/utf-8/migemo-dict")
+        migemo-isearch-enable-p nil
         )
   ;; -------------------------------------------------------------------------
   :hook
@@ -2091,15 +2119,29 @@ t と nil じゃちょっとわかんないよね..."
   :PROPERTIES:
   :CUSTOM_ID: org35bd4bc4
   :END:
-  リンクを簡単に辿る(Hit-a-Hint) のために =ace-link= も入れておく
-   #+begin_src emacs-lisp :tangle init.el
+  リンクを簡単に辿る (Hit-a-Hint) ために, =ace-link= も入れておく.
+  #+begin_src emacs-lisp :tangle init.el
 (leaf eww
+  :tag "builtin"
   :preface
+;;;###autoload
+  (defun my:isearch-repeat-forward ()
+    "前回の文字列で, 前方に検索し直す."
+    (interactive)
+    (isearch-forward nil t)
+    (isearch-repeat-forward))
+;;;###autoload
+  (defun my:isearch-repeat-backward ()
+    "前回の文字列で, 後方に検索し直す."
+    (interactive)
+    (isearch-backward nil t)
+    (isearch-repeat-backward))
   (unless (file-directory-p (expand-file-name "eww" my:d:tmp))
     (make-directory (expand-file-name "eww" my:d:tmp)))
   :init
   (leaf ace-link :ensure t)
   (leaf shr
+    :tag "builtin"
     :init
     (setq shr-use-colors    nil
           shr-use-fonts     nil
@@ -2128,24 +2170,26 @@ t と nil じゃちょっとわかんないよね..."
           ("l"   . forward-char)
           ("/"   . isearch-forward)
           ("?"   . isearch-backward)
-          ("n"   . isearch-next)
-          ("N"   . isearch-previous)
+          ("n"   . my:isearch-repeat-forward)
+          ("N"   . my:isearch-repeat-backward)
           ("f"   . ace-link-eww))
          )
   :config
   (ace-link-setup-default)
   )
-   #+end_src
+  #+end_src
 * =ibuffer=: buffer の操作
   :PROPERTIES:
   :CUSTOM_ID: org5f756509
   :END:
-  buffer を眺めるのは ibuffer が好み
+  buffer を眺めるのは ibuffer が好み.
 
   一覧に表示しないバッファは =ibuffer-maybe-show-predicates= に追加する
   (正規表現か関数. 前置引数付き =C-u C-x C-b= の時は表示される).
-  既定値 =ibuffer-hidden-buffer-p= (空白で始まり, ファイルを visit していないバッファ) は残しておく.
-  なお =ibuffer-never-show-predicates= は =ibuf-ext= が読み込まれている時しか参照されないので使わない.
+  既定値の =ibuffer-hidden-buffer-p=
+  (空白で始まり, ファイルを visit していないバッファ) は残しておく.
+  なお =ibuffer-never-show-predicates= は,
+  =ibuf-ext= が読み込まれている時しか参照されないので使わない.
   #+begin_src emacs-lisp :tangle init.el
 (leaf ibuffer
   :tag "builtin"
@@ -2173,7 +2217,7 @@ t と nil じゃちょっとわかんないよね..."
     :ensure t
     :init
     (setq nerd-icons-ibuffer-formats
-          `((mark modified read-only ,(if (>= emacs-major-version 26) 'locked "")
+          `((mark modified read-only locked
                   " " (icon 2 2)
                   " " (name 17 17 :left :elide)
                   " " (size-h 9 -1 :right)
@@ -2195,13 +2239,14 @@ t と nil じゃちょっとわかんないよね..."
   :END:
   最近話題になりだしたので, ちょっと使い始めてみたら,
   無いと割と途方に暮れる様になってしまった.
-  ...でも重い(?)ので、また =ido-vertical= に戻るかも.
+  ...でも重い (?) ので, また =ido-vertical= に戻るかも.
 ** helm, ivy の無効化
    :PROPERTIES:
    :CUSTOM_ID: orgff7e02fd
    :END:
-   依存する拡張がまだまだ多いので, インストールされた時に邪魔しないようにしておくことに.
-   #+begin_src emacs-lisp
+   依存する拡張がまだまだ多いので,
+   インストールされた時に邪魔しないようにしておくことに.
+   #+begin_src emacs-lisp :tangle init.el
 (leaf helm :defer-config (helm-mode -1))
 (leaf ivy :defer-config (ivy-mode -1))
    #+end_src
@@ -2209,11 +2254,11 @@ t と nil じゃちょっとわかんないよね..."
    :PROPERTIES:
    :CUSTOM_ID: orgbf52614c
    :END:
-  とりあえず, 無視するファイルの拡張子を指定しておく.
-  #+begin_src emacs-lisp :tangle init.el
+   とりあえず, 無視するファイルの拡張子を指定しておく.
+   #+begin_src emacs-lisp :tangle init.el
 (leaf *completion
   :init
-  ;; 補完で無視する拡張子の追加．そのうち増える．
+  ;; 補完で無視する拡張子の追加. そのうち増える.
   (cl-loop for ext in
            '(;; TeX
              ".dvi"
@@ -2224,7 +2269,7 @@ t と nil じゃちょっとわかんないよね..."
              ".nav"
              ".out"
              ".snm"
-             ".synctex\\.gz"
+             ".synctex.gz"
              ".vrb"
              ;; fortran >= 90
              ".mod"
@@ -2240,7 +2285,7 @@ t と nil じゃちょっとわかんないよね..."
              )
            do (add-to-list 'completion-ignored-extensions ext))
   )
-  #+end_src
+   #+end_src
 ** =vertico=: 本体
    :PROPERTIES:
    :CUSTOM_ID: org8362fd9f
@@ -2249,11 +2294,11 @@ t と nil じゃちょっとわかんないよね..."
    より, =C-l= で一つ上の階層へ上がれる様にしたり.
    #+begin_src emacs-lisp :tangle init.el
 (leaf vertico
-  :emacs>= 29.1  ;; <
   :ensure t
   :preface
+  ;; -------------------------------------------------------------------------
 ;;;###autoload
- (defun my:filename-upto-parent ()
+  (defun my:filename-upto-parent ()
     "Move to parent directory like \"cd ..\" in find-file."
     (interactive)
     (let ((sep (eval-when-compile (regexp-opt '("/" "\\")))))
@@ -2266,34 +2311,33 @@ t と nil じゃちょっとわかんないよね..."
           (right-char 1)
           (filter-buffer-substring (point) (line-end-position)
                                    #'delete)))))
- ;; -------------------------------------------------------------------------
+  ;; -------------------------------------------------------------------------
 ;;;###autoload
- (defun my:vertico--recompute (orig-fun pt content &rest args)
-   "@see https://misohena.jp/blog/2022-08-15-transition-ivy-to-vertico.html
+  (defun my:vertico--recompute (orig-fun input &rest args)
+    "@see https://misohena.jp/blog/2022-08-15-transition-ivy-to-vertico.html
 require-matchがt(やそれに類するもの)で入力が空ではなくマッチする
 候補がある場合は、その候補の先頭を選択する。"
-   (let ((result (apply orig-fun pt content args)))
-     (if (and (not (equal content ""))
-              ;; 入力が空の時は(require-matchであっても)defaultまたはnilを返
-              ;; すことになっている。
-              (> (alist-get 'vertico--total result) 0) ;; < for syntax
-              ;; completing-readの説明によれば
-              ;; nil,confirm,confirm-after-completion以外はtのように
-              ;; 振る舞うべき。
-              (not (memq minibuffer--require-match
-                         '(nil confirm confirm-after-completion))))
-         (setf (alist-get 'vertico--index result) 0))
-     result))
- :advice
- (:around vertico--recompute-candidates
+    (let ((result (apply orig-fun input args))
+          (content (car input)))
+      (if (and (not (equal content ""))
+               ;; 入力が空の時は(require-matchであっても)defaultまたはnilを返
+               ;; すことになっている。
+               (> (alist-get 'vertico--total result) 0)
+               ;; completing-readの説明によれば
+               ;; nil,confirm,confirm-after-completion以外はtのように
+               ;; 振る舞うべき。
+               (not (memq minibuffer--require-match
+                          '(nil confirm confirm-after-completion))))
+          (setf (alist-get 'vertico--index result) 0))
+      result))
+  ;; -------------------------------------------------------------------------
+  :advice
+  (:around vertico--compute
            my:vertico--recompute)
+  ;; -------------------------------------------------------------------------
   :bind
   (:vertico-map ("C-l" . my:filename-upto-parent))
-  ;;   -------------------------------------------------------------------------
-  ;;  face はテーマで一括設定することに.
-  ;;   :custom-face
-  ;;   `((vertico-current
-  ;;      . '((t (:inherit hl-line :underline t )))))
+  ;; -------------------------------------------------------------------------
   :init
   (setq vertico-count 8
         vertico-cycle t
@@ -2309,55 +2353,50 @@ require-matchがt(やそれに類するもの)で入力が空ではなくマッ�
    :PROPERTIES:
    :CUSTOM_ID: org5c1e7a92
    :END:
-   以前は =corfu= + =cape= を使っていたが,
-   - =corfu-auto= が有効になると大量のキーバインドが上書きされて編集が困難になる
-     (なので殆どのキーを =nil= にしていた)
-   - Emacs ≧ 31 では TTY でも child frame が使われる様になり,
-     補完時にカーソルがあらぬ場所へ飛んだり, =cde= が child frame を拾って誤動作したりする
-   ので, Emacs 30 から同梱されている =completion-preview-mode= に移行した.
+   補完は, Emacs 30 から同梱されている =completion-preview-mode= を使う.
+   =corfu= + =cape= は, =corfu-auto= で大量のキーバインドが上書きされる事,
+   [TAB] で補完が暴発する事,
+   TTY の =corfu-terminal= で候補が出た時にカーソルがあらぬ場所へ飛ぶ事が,
+   合わなかった.
+   Emacs 31 からは =tty-child-frame= があるので,
+   これを試すのも良さ気だが, さて.
 
-   候補の先頭をカーソルの後ろに薄く表示するだけで,
-   キーを奪うのはプレビュー表示中のみ.
-   ただし既定では表示中の =TAB= (=C-i=) が「確定」になり, インデントのつもりで暴発するので外して,
-   corfu の時と同じく =C-c RET= で確定, =C-c TAB= で候補一覧, とする.
-   候補一覧は =consult-completion-in-region= で vertico + orderless(+migemo) を使う.
-
-   ただし completion-preview は候補一覧 (minibuffer) の表示中もゴースト文字を *わざと* 残す
-   (=completion-preview--window-selection-change= は =minibuffer-selected-window= を除外している).
-   consult は minibuffer 表示中に元のテキストを不可視にして候補をバッファ内にプレビューするので,
-   両者が重なって =(def= → =(undefcustom= の様に表示が崩れる.
-   本体に切り替えのオプションは無いので, 候補一覧を開く前にプレビューを消す advice を追加している.
-
-   また, corfu (+ nerd-icons-corfu) では capf の =:company-kind= で関数/変数などのアイコンを付けていたが,
-   =consult-completion-in-region= は =:company-kind= を minibuffer に引き継がない.
-   eglot はカテゴリ =eglot-capf= で nerd-icons-completion が LSP の kind 別アイコンを付けてくれるので,
-   カテゴリが =nil= の capf (elisp など) に限って =:company-kind= からアイコンを付ける affixation を足す.
-   nerd-icons-completion はカテゴリ =nil= にも矢印アイコンを付けるので, 二重にならない様に =nil= の項目は外す.
-   (副作用: kind もカテゴリも無い補完には何もアイコンが付かなくなる)
-
-   cape を外したので, 以下は使えなくなった. 必要になったら cape だけ戻すこと.
-   - =cape-file=: バッファ内でのパス補完
-   - =cape-keyword=: キーワード補完
-   - =cape-elisp-block=: org の src ブロック内での elisp 補完
-   - =cape-tex=: =\alpha= → α
+   以下の advice を追加している.
+   - 候補一覧 (=consult-completion-in-region=) を開く前に, プレビューを消す.
+     completion-preview は, 候補一覧を minibuffer に表示している時も,
+     ゴースト文字を *わざと* 残す
+     (=completion-preview--window-selection-change= は
+     =minibuffer-selected-window= を除外している).
+     consult は minibuffer 表示中に元のテキストを不可視にして,
+     候補をバッファ内にプレビューするので,
+     両者が重なって =(def= → =(undefcustom= の様に表示が崩れていた.
+   - 候補一覧にアイコンを付ける.
+     カテゴリが nil の capf の候補には, =:company-kind= からアイコンを付ける.
+     eglot などカテゴリのあるものは, =nerd-icons-completion= に任せる.
+   - 背景色が見つからない時は, nil の代わりに =unspecified= にする.
+     completion-preview は =completion-preview-adapt-background-color= で,
+     カーソル直前の文字の背景色を =completion-preview= face に再割り当てする.
+     TTY では「背景透過したい」という理由で,
+     背景色を =unspecified= にしているので,
+     バッファ末尾の改行の無い行などでは背景色が nil になり,
+     =(:background nil)= で face 全体が効かなくなって,
+     候補が本文と同じ色で表示されていた.
+     - 挙動はこれで良いのかね. =nil= と =unspecified= は違うよなぁ...
    #+begin_src emacs-lisp :tangle init.el
 (leaf completion-preview
   :tag "builtin"
   ;; -------------------------------------------------------------------------
   :preface
+  ;; -------------------------------------------------------------------------
 ;;;###autoload
   (defun my:completion-preview-hide-before-in-region (&rest _)
-    "候補一覧 (`consult-completion-in-region') を開く前にプレビューを消す.
-消さないと consult のバッファ内プレビューとゴースト文字が重なって表示が崩れる."
+    "候補一覧 (`consult-completion-in-region') を開く前にプレビューを消す."
     (when (bound-and-true-p completion-preview-active-mode)
       (completion-preview-active-mode -1)))
+  ;; -------------------------------------------------------------------------
 ;;;###autoload
   (defun my:completion-preview-bg-color-or-unspecified (color)
-    "背景色が見つからない時は nil の代わりに `unspecified' を返す.
-completion-preview はカーソル直前の文字の背景色を `completion-preview' face に
-再割り当てする (`completion-preview-adapt-background-color').
-TTY で背景色の無い文字 (バッファ末尾の改行の無い行など) では nil になり,
-(:background nil) で face 全体が効かなくなって, 候補が本文と同じ色で表示される."
+    "背景色が見つからない時は nil の代わりに `unspecified' を返す."
     (or color 'unspecified))
   ;; -------------------------------------------------------------------------
   (defvar my:completion-kind-icons
@@ -2368,17 +2407,18 @@ TTY で背景色の無い文字 (バッファ末尾の改行の無い行など) 
       (module   . (nerd-icons-codicon "nf-cod-package"          nerd-icons-orange))
       (t        . (nerd-icons-codicon "nf-cod-symbol_misc"      nerd-icons-silver)))
     "`:company-kind' の値とアイコンの対応. 該当しない kind は t のアイコン.")
+  ;; -------------------------------------------------------------------------
 ;;;###autoload
   (defun my:completion-kind-icon (kind)
-    "KIND に対応するアイコン(+空白)を返す."
+    "KIND に対応するアイコン (+ 空白) を返す."
     (pcase-let ((`(,fn ,name ,face)
                  (alist-get kind my:completion-kind-icons
                             (alist-get t my:completion-kind-icons))))
       (concat (funcall fn name :face face) " ")))
+  ;; -------------------------------------------------------------------------
 ;;;###autoload
   (defun my:consult-completion-in-region-with-kind (orig start end table pred)
-    "カテゴリが nil の capf の候補に `:company-kind' からアイコンを付ける.
-eglot などカテゴリのあるものは nerd-icons-completion に任せる."
+    "カテゴリが nil の capf の候補に `:company-kind' からアイコンを付ける."
     (let ((kind-fn (plist-get completion-extra-properties :company-kind))
           (ann     (plist-get completion-extra-properties :annotation-function)))
       (if (or (not kind-fn)
@@ -2394,7 +2434,8 @@ eglot などカテゴリのあるものは nerd-icons-completion に任せる."
                           (lambda (cands)
                             (mapcar (lambda (cand)
                                       (list cand
-                                            (my:completion-kind-icon (funcall kind-fn cand))
+                                            (my:completion-kind-icon
+                                             (funcall kind-fn cand))
                                             (or (and ann (funcall ann cand)) "")))
                                     cands)))))
           (funcall orig start end table pred)))))
@@ -2407,7 +2448,7 @@ eglot などカテゴリのあるものは nerd-icons-completion に任せる."
                     my:consult-completion-in-region-with-kind))
   ;; -------------------------------------------------------------------------
   :bind (:completion-preview-active-mode-map
-         ("C-i"     . nil)                          ;; TAB での確定は暴発するので無効化
+         ("C-i"     . nil)                          ;; TAB での確定は無効化
          ("C-c RET" . completion-preview-insert)    ;; 確定
          ("C-c TAB" . completion-preview-complete)  ;; 候補一覧 (M-i も同じ)
          )
@@ -2432,15 +2473,18 @@ eglot などカテゴリのあるものは nerd-icons-completion に任せる."
    :END:
    便利ではあるのだろうけれど,
    いまいちまだちゃんと自分好みにできていない.
+
+   マッチの方法は, 既定 (literal, regexp) に,
+   initialism (ff → find-file) を加える.
+   和文の無い候補 (M-x など) でも使える.
+   ファイルやバッファなどの候補では,
+   これに migemo を足した =orderless+migemo= を使う.
    #+begin_src emacs-lisp :tangle init.el
-(leaf orderless ;; <
-  :emacs>= 29.1
+(leaf orderless
   :if (executable-find "cmigemo")
   :ensure t
   :defun (migemo-get-pattern . migemo)
   :init
-  ;; 既定 (literal, regexp) に initialism (ff → find-file) を加える.
-  ;; 和文の無い候補 (M-x など) でも使える.
   (setq orderless-matching-styles
         '(orderless-literal orderless-regexp orderless-initialism))
   (setq completion-styles '(orderless basic)
@@ -2458,16 +2502,12 @@ eglot などカテゴリのあるものは nerd-icons-completion に任せる."
   ;;  ------------------------------------------------------------------------
   :config
   (defun orderless-migemo (component)
-    "Orderless に migemo を追加"
+    "Orderless に migemo を追加."
     (let ((pattern (migemo-get-pattern component)))
       (condition-case nil
           (progn (string-match-p pattern "") pattern)
         (invalid-regexp nil))))
   (eval-when-compile (require 'orderless nil 'noerr))
-  ;; orderless+migemo: 上の orderless-matching-styles に migemo を足しただけ.
-  ;; migemo は和文の候補にしか効かないので, ファイル名やバッファ名など
-  ;; 和文が出るカテゴリだけで使う (completion-category-overrides を参照).
-  ;; この束縛は補完の度に評価されるので, orderless-matching-styles の変更にも追従する.
   (orderless-define-completion-style orderless+migemo
     (orderless-matching-styles
      (append orderless-matching-styles '(orderless-migemo))))
@@ -2477,16 +2517,15 @@ eglot などカテゴリのあるものは nerd-icons-completion に任せる."
    :PROPERTIES:
    :CUSTOM_ID: orged5e5627
    :END:
-   とりあえず recetnf が使えないと途方に暮れるので
+   とりあえず recentf が使えないと途方に暮れるので,
    =consult-recent-file= の advice を追加したり.
    #+begin_src emacs-lisp :tangle init.el
-(leaf consult ;; <
-  :emacs>= 29.1
+(leaf consult
   :ensure t
   :preface
   ;; -------------------------------------------------------------------------
-;;;###autoload
   (defvar-local consult-toggle-preview-orig nil)
+;;;###autoload
   (defun consult-toggle-preview ()
     "Command to enable/disable preview.
 https://github.com/minad/consult/wiki#toggle-preview-during-active-completion-session"
@@ -2500,28 +2539,24 @@ https://github.com/minad/consult/wiki#toggle-preview-during-active-completion-se
 ;;;###autoload
   (defun my:buffer-remote-p (buf)
     "Return t when BUF is remote."
-    ;; (message "HERE [%s - %s]" buf (buffer-file-name buf))
     (if-let* ((fp (buffer-file-name buf)))
         (file-remote-p fp)
       nil))
 ;;;###autoload
-  (defun my:enable-recentf-lazy()
-    "recentf-mode が未起動なら有効にする"
+  (defun my:enable-recentf-lazy ()
+    "recentf-mode が未起動なら有効にする."
     (unless recentf-mode
       (let ((inhibit-message t))
         (recentf-mode 1))))
   ;; -------------------------------------------------------------------------
   :advice (:before consult-recent-file
-                   (lambda ()
-                     (unless recentf-mode
-                       (let ((inhibit-message t))
-                         (recentf-mode 1)))))
+                   my:enable-recentf-lazy)
   ;; -------------------------------------------------------------------------
   :bind (("C-x C-r" . consult-recent-file)
          ;; ("C-x C-b" . consult-buffer)
          ("M-g b"   . consult-buffer)
          ("M-g o"   . consult-outline)
-         ;; ordeless に migemo を追加できたので isearch から乗り換える?
+         ;; orderless に migemo を追加できたので isearch から乗り換える?
          ("M-g s"   . consult-line)
          ;; goto-line での行番号表示
          ([remap goto-line] . consult-goto-line)
@@ -2540,13 +2575,14 @@ https://github.com/minad/consult/wiki#toggle-preview-during-active-completion-se
         ;; consult-narrow-key  "<"
         consult-preview-partial-size (* 5 1024 1024) ;; ← (* 1024 1024)
         consult-preview-partial-chunk (* 50 1024)    ;; ← (* 10 1024)
-        consult-preview-exclude-buffers #'my:buffer-remote-p
+        consult-preview-excluded-buffers #'my:buffer-remote-p
         ;;
         project-read-file-name-function #'consult-project-find-file-with-preview
         )
   ;; -------------------------------------------------------------------------
   :config
   (defun consult-project-find-file-with-preview (prompt all-files &optional pred hist _mb)
+    "`project-find-file' で, preview しながらファイルを選ぶ."
     (let ((prompt (if (and all-files
                            (file-name-absolute-p (car all-files)))
                       prompt
@@ -2563,32 +2599,14 @@ https://github.com/minad/consult/wiki#toggle-preview-during-active-completion-se
                      :history hist
                      :category 'file
                      :predicate pred)))
-  ;; -------------------------------------------------------------------------
-  ;; (defun my:consult-recent-file ()
-  ;;   "Find recent using `completing-read' with shorten filename"
-  ;;   (interactive)
-  ;;   (eval-when-compile (require 'recentf))
-  ;;   (recentf-mode +1)
-  ;;   (let ((files (mapcar (lambda (f)
-  ;;                          (cons (my:shorten-file-path f (/ (window-width) 2)) f))
-  ;;                        recentf-list)))
-  ;;     (let ((selected
-  ;;            (consult--read (mapcar #'car files)
-  ;;                           :prompt "Find recent file: "
-  ;;                           :sort nil
-  ;;                           :require-match t
-  ;;                           :category 'file
-  ;;                           :state (consult--file-preview)
-  ;;                           :history 'file-name-history)))
-  ;;       (find-file (assoc-default selected files)))))
   )
    #+end_src
-*** TODO =consult-ghq=: ghq を consult で.
+*** TODO =consult-ghq=: ghq を consult で
     :PROPERTIES:
     :CUSTOM_ID: org90f5d475
     :END:
     =project.el= で ghq を使うようになったら不要かもしれないけど, とりあえず.
-    #+begin_src emacs-lisp
+    #+begin_src emacs-lisp :tangle init.el
 (leaf consult-ghq
   :vc (:url "https://github.com/uwabami/consult-ghq")
   :bind (("C-x f" . consult-ghq-open))
@@ -2599,48 +2617,46 @@ https://github.com/minad/consult/wiki#toggle-preview-during-active-completion-se
     自分でエイヤっと作ったけど
     [[https://github.com/tomoya/consult-ghq][tomoya/consult-ghq: Ghq interface using consult]]
     の方が良さ気?
-** =marginalia=: リッチな注釈(Enable richer annotations)
+** =marginalia=: リッチな注釈 (Enable richer annotations)
    :PROPERTIES:
    :CUSTOM_ID: orge9265e4d
    :END:
    #+begin_src emacs-lisp :tangle init.el
-(leaf marginalia ;; <
-  :emacs>= 29.1
+(leaf marginalia
   :ensure t
   :init
+  ;; ------------------------------------------------------------------------
   ;; 補完でも icon 表示
   (leaf nerd-icons-completion
-   :ensure t
-   :preface
-   ;; 有効化すると nerd-icons の読み込みで起動が遅くなる (計測で 38ms) ので,
-   ;; 起動時ではなく, 最初に minibuffer を開いた時に有効にする.
-   ;; なお marginalia-mode-hook の nerd-icons-completion-marginalia-setup も
-   ;; 起動時に有効化してしまうので, そちらは使わない (下の marginalia の :hook を参照).
+    :ensure t
+    :preface
+    ;; ----------------------------------------------------------------------
 ;;;###autoload
-   (defun my:nerd-icons-completion-enable-once ()
-     "最初に minibuffer を開いた時に `nerd-icons-completion-mode' を有効にし, この関数を hook から外す."
-     (remove-hook 'minibuffer-setup-hook #'my:nerd-icons-completion-enable-once)
-     (nerd-icons-completion-mode 1))
-   :config
-   (setq nerd-icons-completion-icon-size 1)
-   ;; カテゴリ nil の矢印アイコンは外す: completion-preview の節を参照
-   (setq nerd-icons-completion-category-icons
-         (assq-delete-all nil (copy-sequence nerd-icons-completion-category-icons)))
-   :hook
-   (minibuffer-setup-hook . my:nerd-icons-completion-enable-once)
-   )
+    (defun my:nerd-icons-completion-enable-once ()
+      "最初の minibuffer で `nerd-icons-completion-mode' を有効にする.
+有効にした後, この関数を hook から外す."
+      (remove-hook 'minibuffer-setup-hook #'my:nerd-icons-completion-enable-once)
+      (nerd-icons-completion-mode 1))
+    ;; ----------------------------------------------------------------------
+    :config
+    (setq nerd-icons-completion-icon-size 1)
+    ;; カテゴリ nil の矢印アイコンは外す: completion-preview の節を参照
+    (setq nerd-icons-completion-category-icons
+          (assq-delete-all nil (copy-sequence nerd-icons-completion-category-icons)))
+    ;; ----------------------------------------------------------------------
+    :hook
+    (minibuffer-setup-hook . my:nerd-icons-completion-enable-once)
+    )
+  ;; ------------------------------------------------------------------------
+  (setq marginalia-align         'right
+        marginalia-align-offset  -2 ;; icon 分引いておく
+        )
   :bind (("M-A" . marginalia-cycle)
          (:minibuffer-local-map
           ("M-A" . marginalia-cycle)
           ))
-  :init
-  (setq marginalia-align         'right
-        marginalia-align-offset  -2 ;; icon 分引いておく
-        )
   :hook
   ((emacs-startup-hook . marginalia-mode)
-   ;; 起動時に nerd-icons-completion-mode を有効にしてしまうので使わない (上を参照)
-   ;; (marginalia-mode-hook . nerd-icons-completion-marginalia-setup)
    )
   )
    #+end_src
@@ -2650,17 +2666,15 @@ https://github.com/minad/consult/wiki#toggle-preview-during-active-completion-se
    :END:
    まだ設定できてない.
    #+begin_src emacs-lisp :tangle init.el
-(leaf embark ;; <
-  :emacs>= 29.1
+(leaf embark
   :ensure t
   :bind (("M-."   . embark-act)
          ("C-c E" . embark-bindings))
   )
-(leaf embark-consult ;;<
-  :emacs>= 29.1
+(leaf embark-consult
   :ensure t
   :hook
-  (embark-collect-mode . consult-preview-at-point-mode))
+  (embark-collect-mode-hook . consult-preview-at-point-mode))
    #+end_src
 * 言語毎のモードの設定など
   :PROPERTIES:
@@ -2670,7 +2684,7 @@ https://github.com/minad/consult/wiki#toggle-preview-during-active-completion-se
    :PROPERTIES:
    :CUSTOM_ID: org1d7a5ece
    :END:
-   Emacs 29から 本体に同梱されることになったので =eglot= を利用することに.
+   Emacs 29 から本体に同梱されることになったので, =eglot= を利用することに.
    サーバの呼び出し自体は言語毎に hook で設定する.
    #+begin_src emacs-lisp :tangle init.el
 (leaf eglot
@@ -2678,25 +2692,20 @@ https://github.com/minad/consult/wiki#toggle-preview-during-active-completion-se
   :bind (("M-t" . xref-find-definitions)
          ("M-r" . xref-find-references))
   :config
-  ;; digestif は日本語TeXとイマイチ相性が悪い
-  (delete (assoc '(tex-mode context-mode texinfo-mode bibtex-mode)
-                 eglot-server-programs)
-          eglot-server-programs)
   ;; -------------------------------------------------------------------------
+  ;; digestif は日本語 TeX とイマイチ相性が悪いので,
+  ;; TeX の既定の設定 (digestif) を外して texlab にする.
+  (setq eglot-server-programs
+        (seq-remove (lambda (entry)
+                      (memq 'tex-mode
+                            (mapcar (lambda (mode) (if (consp mode) (car mode) mode))
+                                    (ensure-list (car entry)))))
+                    eglot-server-programs))
   (add-to-list 'eglot-server-programs
                '((latex-mode tex-mode texinfo-mode bibtex-mode) . ("texlab")))
+  ;; -------------------------------------------------------------------------
   (add-to-list 'eglot-server-programs
                '((f90-mode f90-ts-mode) . ("fortls")))
-  )
-   #+end_src
-   eglot との通信を高速化す eglot-booster も入れておく
-   #+begin_src emacs-lisp :tangle init.el
-(leaf eglot-booster
-  :disabled t
-  :if (executable-find "emacs-lsp-booster")
-  :vc (:url "git@github.com:jdtsmith/eglot-booster.git")
-  :after eglot
-  :config (eglot-booster-mode)
   )
    #+end_src
 ** =flaymake=: on-the-fly syntax checker
@@ -3493,7 +3502,7 @@ Handles Doxygen style (!>) and ignores code blocks or separator lines."
    :END:
    Emacs 27.1 から built-in となった.
    =eglot= でも使われているので, 設定しておく.
-   #+begin_src emacs-lisp
+   #+begin_src emacs-lisp :tangle init.el
 (leaf project
   :tag "builtin"
   :init
@@ -3538,7 +3547,10 @@ Handles Doxygen style (!>) and ignores code blocks or separator lines."
 (leaf git-commit-ts-mode
   :if (executable-find "tree-sitter")
   :vc (:url "https://github.com/danilshvalov/git-commit-ts-mode")
-  :mode "\\COMMIT_EDITMSG\\'"
+  :mode "/COMMIT_EDITMSG\\'"
+  :hook (git-commit-ts-mode-hook . (lambda ()
+                                     (setq-local fill-column 72)
+                                     (display-fill-column-indicator-mode 1)))
   )
    #+end_src
 * 翻訳
@@ -3550,7 +3562,7 @@ Handles Doxygen style (!>) and ignores code blocks or separator lines."
    :CUSTOM_ID: orga528b584
    :END:
    ブラウザ呼び出し
-   #+begin_src emacs-lisp
+   #+begin_src emacs-lisp :tangle init.el
 (leaf *deepl-translate
   :commands my:deepl-translate
   :bind (("C-x T" . my:deepl-translate))
@@ -3583,7 +3595,7 @@ Handles Doxygen style (!>) and ignores code blocks or separator lines."
    :CUSTOM_ID: org48ef2f56
    :END:
    今のところ Google と Bing だけ.
-   #+begin_src emacs-lisp
+   #+begin_src emacs-lisp :tangle init.el
 (leaf gt
   :ensure t
   :bind ("C-x t" . gt-translate)
@@ -3655,7 +3667,7 @@ Handles Doxygen style (!>) and ignores code blocks or separator lines."
    :PROPERTIES:
    :CUSTOM_ID: org501da28b
    :END:
-   #+begin_src emacs-lisp
+   #+begin_src emacs-lisp :tangle init.el
 (leaf text-adjust
   :vc (:url "https://github.com/uwabami/text-adjust.el")
   )
@@ -4223,9 +4235,9 @@ video/*; xdg-open %s;
      #+begin_src emacs-lisp   :tangle init-wl.el
 (setq wl-highlight-folder-with-icon nil)
      #+end_src
-     印刷 → ps-print-buffer に任せる←まだ保留. エラー吐きよる….
+     印刷 → =lpr-buffer= (paps) に任せる.
      #+begin_src emacs-lisp :tangle init-wl.el
-(setq wl-print-buffer-function 'ps-print-buffer)
+(setq wl-print-buffer-function #'lpr-buffer)
      #+end_src
 *** キーバインド関連
     :PROPERTIES:
@@ -4939,7 +4951,7 @@ MimeType=application/mbox;message/rfc822;x-scheme-handler/mailto;
    :PROPERTIES:
    :CUSTOM_ID: org8f3efb7c
    :END:
-   #+begin_src emacs-lisp
+   #+begin_src emacs-lisp :tangle init.el
 (leaf mbsync
   :if (executable-find "mbsync")
   :ensure t
@@ -5585,7 +5597,7 @@ e https://writequit.org/articles/emacs-org-mode-generate-ids.html"
    request token 等の置き場所の変更
    実際の情報等は =password-store= を使って設定しておく.
    ついでに agenda 表示の際の色付けを設定．
-   #+begin_src emacs-lisp
+   #+begin_src emacs-lisp :tangle init.el
 (leaf org-gcal
   :if (and my:d:password-store
            (and (file-directory-p my:d:org)
@@ -6448,7 +6460,7 @@ pdflang={%l}}
    :PROPERTIES:
    :CUSTOM_ID: orgf37b53c3
    :END:
-  #+BEGIN_SRC emacs-lisp
+  #+begin_src emacs-lisp :tangle init.el
 (leaf powerline
   :ensure t
   :defvar
@@ -6551,7 +6563,7 @@ pdflang={%l}}
     )
   ;; (my:powerline-theme)
   )
-   #+END_SRC
+   #+end_src
 * Debug&Test
   :PROPERTIES:
   :CUSTOM_ID: orgd89ceb4b

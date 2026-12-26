@@ -1,28 +1,17 @@
 # -*- mode: makefile -*-
+# Emacs >= 30 を前提
 # ----------------------------------------------------------------------------
 EMACS		?= emacs
-EMACS_VER 	?= $(shell $(EMACS) --version | head -1 | cut -d ' ' -f 3)
-EARLY_INIT      ?= $(shell echo "$(EMACS_VER)" | awk '$$0 >= 27 {print "yes"}')
-NATIVE_COMP     ?= $(shell echo "$(EMACS_VER)" | awk '$$0 >= 28.1 {print "yes"}')
-TREESIT         ?= $(shell echo "$(EMACS_VER)" | awk '$$0 >= 29 {print "yes"}')
-NATIVE_COMP_DIR ?= $(shell echo "$(EMACS_VER)" | awk '$$0 >= 30 {print "yes"}')
-EL		=
-
-# ----------------------------------------------------------------------------
-# check: early-init
-ifeq ($(EARLY_INIT),yes)
-EL		+= early-init.el
+NATIVE_COMP	?= $(shell $(EMACS) -Q --batch --eval '(princ (if (native-comp-available-p) "yes" "no"))')
+EL		= early-init.el
 LOAD		?= -l early-init.el -l init.el
-else
-LOAD		?= -l init.el
-endif
 # ----------------------------------------------------------------------------
 # check: Wanderlust Debian package
 ifneq (,$(wildcard /etc/emacs/site-start.d/65wl-beta.el))
 EL		+= init-wl.el
 endif
 # ----------------------------------------------------------------------------
-# check: native compile or byte compile
+# native compile が使えなければ byte compile
 ifeq ($(NATIVE_COMP),yes)
 all: $(EL)
 else
@@ -32,43 +21,30 @@ all: $(ELC) init.elc
 	$(EMACS) $(LOAD) -batch -f batch-byte-compile $<
 endif
 # ----------------------------------------------------------------------------
-# main part
 $(EL): init.el
 init.el: README.org
 	@mkdir -p elpa
-	$(EMACS) --batch --eval \
+	$(EMACS) --no-site-file --batch --eval \
 	   "(progn \
 		  (require 'ob-tangle) \
 		  (org-babel-tangle-file \"$<\" \"$@\" \"emacs-lisp\"))"
-	@if [ x"$(TREESIT)" = x"yes" -a ! -f tree-sitter/libtree-sitter-elisp.so ] ; then \
+	@if [ ! -f tree-sitter/libtree-sitter-elisp.so ] ; then \
 		$(EMACS) --batch --eval \
 		  "(progn \
 			(setq treesit-language-source-alist \
 			  '((elisp \"https://github.com/Wilfred/tree-sitter-elisp\"))) \
 			(treesit-install-language-grammar 'elisp)))" ;\
 	fi
-	$(EMACS) $(LOAD) --batch --eval '(kill-emacs)'
+	$(EMACS) $(LOAD) --no-site-file --batch --eval '(kill-emacs)'
 # ----------------------------------------------------------------------------
 # create subdirectory symlink
-ifeq ($(NATIVE_COMP_DIR),yes)
 README.org: tree-sitter
-else
-README.org: eln-cache tree-sitter
-endif
 tree-sitter:
 	@if [ ! -d ~/.cache/emacs/tree-sitter ]; then \
-		echo ";; mkdir ~/.cache/emacs/tree-sitter"; mkdir ~/.cache/emacs/tree-sitter ;\
+		echo ";; mkdir -p ~/.cache/emacs/tree-sitter"; mkdir -p ~/.cache/emacs/tree-sitter ;\
 	fi
 	@if [ ! -L tree-sitter ]; then \
 		echo ";; ln -sf ~/.cache/emacs/tree-sitter . "; ln -sf ~/.cache/emacs/tree-sitter . ;\
-	fi
-eln-cache:
-	@mkdir -p ~/.cache/emacs
-	@if [ ! -d ~/.cache/emacs/eln-cache ]; then \
-		echo ";; mkdir ~/.cache/emacs/eln-cache"; mkdir ~/.cache/emacs/eln-cache ;\
-	fi
-	@if [ ! -L $@ ]; then \
-		echo ";; ln -sf ~/.cache/emacs/eln-cache . "; ln -sf ~/.cache/emacs/eln-cache . ;\
 	fi
 # ----------------------------------------------------------------------------
 clean:

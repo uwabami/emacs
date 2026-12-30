@@ -33,7 +33,7 @@ init.el: README.org
 		  "(progn \
 			(setq treesit-language-source-alist \
 			  '((elisp \"https://github.com/Wilfred/tree-sitter-elisp\"))) \
-			(treesit-install-language-grammar 'elisp \"tree-sitter\")))" ;\
+			(treesit-install-language-grammar 'elisp \"$(CURDIR)/tree-sitter\")))" ;\
 	fi
 	$(EMACS) $(LOAD) --no-site-file --batch --eval '(kill-emacs)'
 # ----------------------------------------------------------------------------

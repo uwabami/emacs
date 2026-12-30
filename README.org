@@ -84,7 +84,7 @@ init.el: README.org
 		  "(progn \
 			(setq treesit-language-source-alist \
 			  '((elisp \"https://github.com/Wilfred/tree-sitter-elisp\"))) \
-			(treesit-install-language-grammar 'elisp)))" ;\
+			(treesit-install-language-grammar 'elisp \"tree-sitter\")))" ;\
 	fi
 	$(EMACS) $(LOAD) --no-site-file --batch --eval '(kill-emacs)'
 # ----------------------------------------------------------------------------
@@ -3300,7 +3300,7 @@ Handles Doxygen style (!>) and ignores code blocks or separator lines."
     #+begin_src emacs-lisp :tangle init.el
 (leaf f90-ts-mode
   :if (treesit-available-p)
-  :vc (:url "git@github.com:mscfd/emacs-f90-ts-mode.git")
+  :vc (:url "https://github.com/mscfd/emacs-f90-ts-mode")
   :mode ("\\.f90\\'" "\\.F90\\'" "\\.f95\\'" "\\.F95\\'" "\\.F\\'")
   :custom-face
   (f90-ts-font-lock-intrinsic-face         . '((t :inherit font-lock-builtin-face)))

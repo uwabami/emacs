@@ -2,7 +2,7 @@
 #+title: Emacs の設定
 #+options: auto-id:t H:6
 #+startup: content
-#+date: 2026-12-30 22:43:40
+#+date: 2026-12-31 13:23:32
 * はじめに
   :PROPERTIES:
   :CUSTOM_ID: org66fa74cd
@@ -2176,7 +2176,7 @@ t と nil じゃちょっとわかんないよね..."
         migemo-dictionary       (if (file-exists-p "/usr/local/share/migemo/utf-8/migemo-dict")
                                     "/usr/local/share/migemo/utf-8/migemo-dict"
                                   "/usr/share/cmigemo/utf-8/migemo-dict")
-        migemo-isearch-enable-p nil
+        migemo-isearch-enable-p t
         )
   )
   #+end_src
@@ -2422,6 +2422,47 @@ require-matchがt(やそれに類するもの)で入力が空ではなくマッ�
         )
   )
   #+end_src
+** =vertico-posframe=: 候補を child frame に表示
+   Emacs 31 から tty でも child frame が使えるので, 候補を child frame に出す.
+   child frame が使えない時 (Emacs 30 の tty など) は, minibuffer のまま.
+   #+begin_src emacs-lisp :tangle init.el
+(leaf vertico-posframe
+  :ensure t
+  ;; -------------------------------------------------------------------------
+  :preface
+  ;; -------------------------------------------------------------------------
+;;;###autoload
+  (defun my:vertico-posframe-get-size (buffer)
+    "幅を, 窓の幅より 4 桁狭くして固定する."
+    (let ((width (- (window-width) 4)))
+      (plist-put (plist-put (vertico-posframe-get-size buffer)
+                            :width width)
+                 :min-width width)))
+  ;; -------------------------------------------------------------------------
+  :hook (emacs-startup-hook . vertico-posframe-mode)
+  ;; -------------------------------------------------------------------------
+  :init
+  (setq vertico-posframe-size-function #'my:vertico-posframe-get-size
+        vertico-posframe-poshandler    #'posframe-poshandler-window-center)
+  )
+   #+end_src
+** =disp-table=: tty の罫線
+   tty の child frame の枠と窓の区切りを, Unicode の罫線で描く. 角は丸くする.
+   罫線の slot は Emacs 31 で増えたので, Emacs 30 では使わない.
+   #+begin_src emacs-lisp :tangle init.el
+(leaf disp-table
+  :emacs>= 31
+  :tag "builtin"
+  :config
+  (standard-display-unicode-special-glyphs)
+  (dolist (slot '((box-down-right . #x256d)
+                  (box-down-left  . #x256e)
+                  (box-up-right   . #x2570)
+                  (box-up-left    . #x256f)))
+    (set-display-table-slot standard-display-table
+                            (car slot) (make-glyph-code (cdr slot))))
+  )
+   #+end_src
 ** =completion-preview=: on the fly completions
    :PROPERTIES:
    :CUSTOM_ID: org5c1e7a92
@@ -5099,7 +5140,6 @@ MimeType=application/mbox;message/rfc822;x-scheme-handler/mailto;
          ("C-x n w" . widen)
          ("C-c a"   . org-agenda)
          ("C-x m"   . org-capture)
-         ("C-c $"   . my:org-archive-with-tag)
          )
   ;; -------------------------------------------------------------------------
   :preface
@@ -5110,13 +5150,6 @@ MimeType=application/mbox;message/rfc822;x-scheme-handler/mailto;
     (setq-local time-stamp-start "#\\+date: "
                 time-stamp-end   "$")
     )
-  ;; -------------------------------------------------------------------------
-;;;###autoload
-  (defun my:org-archive-with-tag ()
-    "現在のエントリに ARCHIVE タグを付けてから, 標準のアーカイブを実行する."
-    (interactive)
-    (org-toggle-tag "ARCHIVE" 'on)
-    (call-interactively 'org-archive-subtree))
   ;; -------------------------------------------------------------------------
 ;;;###autoload
   (defun my:org-compat-adjust-tab-width-in-buffer (old-width)
@@ -5136,6 +5169,13 @@ MimeType=application/mbox;message/rfc822;x-scheme-handler/mailto;
            (forward-line 0)
            (while (search-forward "\t" bound t)
              (replace-match repl)))))))
+  ;; -------------------------------------------------------------------------
+;;;###autoload
+  (defun my:org-archive-set-tag-before (&rest _)
+    "`org-archive-subtree' の前に ARCHIVE タグを付ける."
+    (org-archive-set-tag))
+  ;; -------------------------------------------------------------------------
+  :advice (:before org-archive-subtree my:org-archive-set-tag-before)
   ;; -------------------------------------------------------------------------
   :hook
   ((org-mode-hook . (lambda ()
@@ -5164,13 +5204,8 @@ MimeType=application/mbox;message/rfc822;x-scheme-handler/mailto;
         ;; インデントする
         org-adapt-indentation      t
         ;; link handler → xdg-open 任せ
-        org-file-apps-defaults     '((remote . emacs)
-                                     (system . "xdg-open %s")
-                                     (t      . "xdg-open %s"))
-        org-file-apps-defaults-gnu '((remote . emacs)
-                                     (system . "xdg-open %s")
-                                     (t      . "xdg-open %s"))
         org-file-apps              '((auto-mode . emacs)
+                                     (system . "xdg-open %s")
                                      ("\\.mm\\'" . default)
                                      ("\\.x?html?\\'" . "xdg-open %s")
                                      ("\\.pdf\\'" . "xdg-open %s"))
@@ -5562,7 +5597,6 @@ e.g. \"org3ca6ef0c\"."
         org-agenda-start-on-weekday nil ;; today!
         org-agenda-format-date "%Y/%m/%d (%a)"
         org-agenda-weekend-days '(0)    ;; sunday.
-        org-agenda-ignore-properties '(effort appt)
         org-agenda-sorting-strategy '((agenda habit-down time-up timestamp-down priority-down category-keep)
                                       (todo category-keep timestamp-down priority-down)
                                       (tags category-keep priority-down)
@@ -5572,7 +5606,7 @@ e.g. \"org3ca6ef0c\"."
                                                 ((org-agenda-span 1)
                                                  (org-agenda-entry-types '(:timestamp :sexp))))
                                        (todo "TODO")
-                                       (todo "新規|着手|進行中|フィードバック|確認"
+                                       (todo "新規|進行中|解決|フィードバック"
                                              ((org-super-agenda-groups '((:auto-property "om_project"))))
                                              )
                                        (todo "WAIT|SOMEDAY")
@@ -6141,13 +6175,12 @@ pdflang={%l}}
                         :html-link-use-abs-url t))))
   )
     #+end_src
-* SOMEDAY 日記: =tDiary= [0/1]
+* 日記: =tDiary=
   :PROPERTIES:
   :CUSTOM_ID: org9992a617
   :END:
-  - [ ] org2blog で tDiary を更新できないか妄想している.
-    - というより, org のメモもしくは journal のあるエントリの下をそのまま
-      =tdiary-new= に渡せれば良いんだよなあ...
+  org のメモもしくは journal のあるエントリの下をそのまま
+  =tdiary-{new,replace}= に渡す関数を追加してみたり.
   #+begin_src emacs-lisp :tangle init.el
 (leaf tdiary-mode
   :if (and my:d:password-store
@@ -6155,6 +6188,60 @@ pdflang={%l}}
   :vc (:url "git@github.com:uwabami/tdiary-mode")
   :commands (tdiary-mode tdiary-passwd-file-load)
   :pl-setq (tdiary-csrf-key tdiary-passwd-file)
+  ;; -------------------------------------------------------------------------
+  :preface
+  ;; -------------------------------------------------------------------------
+;;;###autoload
+  (defun my:tdiary-subtree-text ()
+    "見出しの tree を, tDiary の section にした文字列を返す."
+    (let ((text (save-excursion
+                  (org-back-to-heading t)
+                  (buffer-substring-no-properties
+                   (point) (org-end-of-subtree t t))))
+          (org-mode-hook nil))
+      (with-temp-buffer
+        (insert text)
+        (org-mode)
+        (goto-char (point-min))
+        (let ((level (org-current-level))
+              (title (replace-regexp-in-string
+                      (concat "\\`\\s-*" org-ts-regexp-both "\\s-*") ""
+                      (org-get-heading t t t t)))
+              (tags  (org-get-tags nil t)))
+          (delete-region (point) (line-end-position))
+          (insert (make-string level ?*) " " title
+                  (if tags (concat " " (org-make-tag-string tags)) ""))
+          (org-align-tags))
+        (while (> (org-current-level) 1)
+          (org-promote-subtree))
+        (goto-char (point-min))
+        (while (re-search-forward org-property-drawer-re nil t)
+          (delete-region (match-beginning 0)
+                         (min (1+ (match-end 0)) (point-max))))
+        (buffer-string))))
+  ;; -------------------------------------------------------------------------
+;;;###autoload
+  (defun my:tdiary-subtree-time ()
+    "見出しの timestamp の時刻を返す. 無ければ nil."
+    (save-excursion
+      (org-back-to-heading t)
+      (when (re-search-forward org-ts-regexp-both (line-end-position) t)
+        (org-time-string-to-time (match-string 0)))))
+  ;; -------------------------------------------------------------------------
+;;;###autoload
+  (defun my:tdiary-post-subtree (&optional replace)
+    "見出しの tree で tDiary の編集 buffer を作る.
+REPLACE が non-nil なら, その日の日記を tree で置き換える."
+    (interactive "P")
+    (require 'tdiary-mode)
+    (let ((text (my:tdiary-subtree-text))
+          (time (or (my:tdiary-subtree-time) (tdiary-today))))
+      (cl-letf (((symbol-function 'tdiary-today) (lambda () time)))
+        (if replace (tdiary-replace) (tdiary-new)))
+      (with-current-buffer (window-buffer (selected-window))
+        (erase-buffer)
+        (insert text))))
+  ;; -------------------------------------------------------------------------
   :config
   (setq tdiary-text-directory "~/OpenCloud/Personal/tdiary/"
         tdiary-diary-list '(("log" "https://uwabami.junkhub.org/log/"))
@@ -6302,6 +6389,7 @@ pdflang={%l}}
        ;; vertico
        `(vertico-current                                  ((t :inherit hl-line :underline t)))
        `(vertico-group-title                              ((t :inherit modus-themes-slant :foreground ,name :height 1.0)))
+       `(vertico-posframe                                 ((t :background ,bg-popup)))
        ;; wanderlust
        `(wl-highlight-folder-closed-face                  ((t :foreground ,green-cooler)))
        `(wl-highlight-folder-few-face                     ((t :foreground ,red-cooler)))
@@ -6574,37 +6662,6 @@ pdflang={%l}}
   :PROPERTIES:
   :CUSTOM_ID: orgf87c4e84
   :END:
-** =benchmark-init=
-   :PROPERTIES:
-   :CUSTOM_ID: orga74f6cea
-   :END:
-   #+begin_src emacs-lisp :tangle no
-(leaf benchmark-init
-  :ensure t
-  :hook ((before-init-hook . benchmark-init/activate)
-         (emacs-startup-hook . benchmark-init/deactivate))
-  )
-   #+end_src
-** TODO =esup=: 起動時間を調べる [/]
-   :PROPERTIES:
-   :CUSTOM_ID: org0bd0c625
-   :END:
-   本気でやるなら profiler なんだろうけれど.
-   #+begin_src emacs-lisp :tangle init.el
-(leaf esup
-  :ensure t
-  :init
-  (setq esup-insignificant-time 0.0001
-        esup-depth 0)  ;; 0 にしないと動かない
-  )
-;; ---------------------------------------------------------------------------
-;; (esup "~/.emacs.d/early-init.el")
-   #+end_src
-   - [ ] =early-init.el= を見ないので, 読み込まれない設定が多々.
-     - [[https://github.com/jschaf/esup/issues/93][early-init.el is not included in profiling · Issue #93 · jschaf/esup]]
-   - あと, leaf を利用していると,
-     殆どがマクロ展開で埋まるので,
-     速度計測の意味が無い, 様な?
 ** profiler report
    :PROPERTIES:
    :CUSTOM_ID: org8d339cf7
